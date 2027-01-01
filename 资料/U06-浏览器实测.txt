@@ -1,0 +1,7 @@
+4 false
+19 false
+6 true
+gate false
+已退出，本局不计分。
+清场 · 本局 27790 分 · 3/3 档 试玩最佳：27790 unchanged
+reload 试玩最佳：27790
