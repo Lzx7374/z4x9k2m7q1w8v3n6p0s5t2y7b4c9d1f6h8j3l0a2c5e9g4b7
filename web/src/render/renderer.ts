@@ -83,6 +83,9 @@ export class Renderer {
   private trailTimer = 0;
   private menuMode = false;
   private menuT = 0;
+  /** 章末首领「雾噬巢心」视觉对象 */
+  private bossGroup: THREE.Group | null = null;
+  private bossCoreMesh: THREE.Mesh | null = null;
 
   async init(root: HTMLElement): Promise<void> {
     this.quality = detectQuality();
@@ -273,6 +276,52 @@ export class Renderer {
         this.fx.shake(1, 0.15);
         break;
       }
+      case "boss-telegraph": {
+        // 危险区：地面红色警示框 + 飘字 + 轻微闪光（不单靠颜色，配文字可读）
+        const [x, z] = this.toWorld(ev.col, ev.row);
+        const size = (ev.radius * 2 + 1) * cell;
+        this.fx.spawnZone(x, z, size, ev.duration + 0.15, 0xff3b6b);
+        this.fx.spawnText(x, 72, z, "危险 · 雾蚀脉冲", "#ff6b8b", 20);
+        this.fx.flash("255,60,100", 0.1, 140);
+        break;
+      }
+      case "boss-strike": {
+        const [x, z] = this.toWorld(ev.col, ev.row);
+        const size = (ev.radius * 2 + 1) * cell;
+        if (ev.hit) {
+          this.fx.spawnBurst(x, 28, z, 0xff3b6b, 18, 340, 11, 0.85);
+          this.fx.spawnRing(x, z, 0xff3b6b, size * 0.9, 0.45, 16);
+          this.fx.flash("255,70,100", 0.24, 220);
+          this.fx.shake(3.2, 0.2);
+          this.fx.spawnText(x, 58, z, `星能 -${ev.damage}%`, "#ff7b9b", 20);
+        } else {
+          this.fx.spawnRing(x, z, 0x6ee9ff, size * 0.7, 0.4, 12);
+          this.fx.spawnText(x, 58, z, "闪避成功", "#6ee9ff", 18);
+        }
+        break;
+      }
+      case "boss-hurt": {
+        const b = game.boss;
+        if (b) {
+          const [x, z] = this.toWorldFloat(b.x, b.y);
+          this.fx.spawnBurst(x, 52, z, 0xff6b8b, 12, 300, 9, 0.75);
+          this.fx.spawnRing(x, z, 0xff9df0, 96, 0.4, 14);
+          this.fx.shake(1.8, 0.12);
+          this.fx.spawnText(x, 82, z, `巢心 ${ev.hp}/${ev.maxHp}`, "#ffe27a", 20);
+        }
+        break;
+      }
+      case "boss-defeated": {
+        const b = game.boss;
+        const [x, z] = b ? this.toWorldFloat(b.x, b.y) : [0, 0];
+        this.fx.spawnBurst(x, 60, z, 0xffe066, 28, 440, 12, 1.0);
+        this.fx.spawnBurst(x, 60, z, 0xff6b8b, 20, 380, 11, 0.9);
+        this.fx.spawnRing(x, z, 0xffffff, 320, 0.8, 24);
+        this.fx.flash("255,240,180", 0.3, 280);
+        this.fx.shake(4.2, 0.3);
+        this.fx.spawnText(x, 100, z, "巢心击破 · 雾蚀平息", "#ffe27a", 22);
+        break;
+      }
       case "sweep-denied":
       case "dash-denied":
         break;
@@ -296,6 +345,7 @@ export class Renderer {
       this.disposeGroup(entry.group);
     }
     this.boostMeshes.clear();
+    this.clearBoss();
     this.fx.clear();
     this.comboCount = 0;
     this.comboAt = 0;
@@ -357,6 +407,7 @@ export class Renderer {
   render(game: Game, dt: number): void {
     this.syncBlocks(game);
     this.syncBoosts(game, dt);
+    this.syncBoss(game, dt);
     const now = performance.now();
     this.backdrop.rotation.y += dt * 0.002;
     if (this.rimFlowTexture) this.rimFlowTexture.offset.x = (this.rimFlowTexture.offset.x + dt * 0.12) % 1;
@@ -828,6 +879,64 @@ export class Renderer {
       mesh.scale.setScalar(0.01);
       this.blocks.set(id, { mesh, kind: info.kind, bornAt: now });
       this.scene.add(mesh);
+    }
+  }
+
+  /** 清理首领视觉对象（重开/切关） */
+  private clearBoss(): void {
+    if (!this.bossGroup) return;
+    this.scene.remove(this.bossGroup);
+    this.disposeGroup(this.bossGroup);
+    this.bossGroup = null;
+    this.bossCoreMesh = null;
+  }
+
+  /** 同步章末首领「雾噬巢心」：暗紫八面体核心 + 旋转双环，预警时加剧脉动 */
+  private syncBoss(game: Game, dt: number): void {
+    const b = game.boss;
+    if (!b || b.phase === "defeated") {
+      this.clearBoss();
+      return;
+    }
+    if (!this.bossGroup) {
+      const g = new THREE.Group();
+      const core = new THREE.Mesh(
+        new THREE.OctahedronGeometry(CONFIG.field.cell * 0.56, 0),
+        new THREE.MeshStandardMaterial({
+          color: 0x8b2f6e,
+          emissive: 0xff3b8b,
+          emissiveIntensity: 0.7,
+          roughness: 0.28,
+          metalness: 0.5,
+          flatShading: true,
+        }),
+      );
+      this.bossCoreMesh = core;
+      g.add(core);
+      for (const [rad, col, tilt] of [
+        [CONFIG.field.cell * 0.82, 0xff6bd6, 0.4],
+        [CONFIG.field.cell * 0.98, 0x6ee9ff, 1.15],
+      ] as [number, number, number][]) {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(rad, 3.5, 6, 28),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72 }),
+        );
+        ring.rotation.x = tilt;
+        g.add(ring);
+      }
+      const [x, z] = this.toWorldFloat(b.x, b.y);
+      g.position.set(x, CONFIG.field.cell * 0.95, z);
+      this.scene.add(g);
+      this.bossGroup = g;
+    }
+    const warn = b.phase === "telegraph";
+    this.bossGroup.rotation.y += dt * (warn ? 3.0 : 1.1);
+    if (this.bossCoreMesh) {
+      const mat = this.bossCoreMesh.material as THREE.MeshStandardMaterial;
+      const pulse = warn ? 0.7 + Math.abs(Math.sin(performance.now() * 0.012)) * 1.2 : 0.7;
+      mat.emissiveIntensity = pulse;
+      const hurt = b.hitCooldown > 0 ? 1.18 : 1;
+      this.bossCoreMesh.scale.setScalar(hurt);
     }
   }
 

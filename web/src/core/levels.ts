@@ -61,11 +61,18 @@ export interface LevelDef {
   startEnergy?: number;
   /** 教学步骤（填写后进入教学关） */
   tutorial?: TutorialStepDef[];
-  /** 预留 Boss 关标记 */
+  /** 章节收尾剧情触发标记（1-6/2-6/3-6/4-6） */
   bossSlot?: boolean;
+  /** 章末首领配置：存在则启用可玩首领战（T28 首发仅 1-6 配置） */
+  boss?: {
+    maxHp?: number;
+    idleSec?: number;
+    warnSec?: number;
+    strikeDamagePct?: number;
+  };
 }
 
-/** 序章教学 8 步：移动 → 撞碎 → 清扫 → 冲刺 → 增幅 → 星谜核 → 共鸣 → 结算 */
+/** 序章教学 8 步：移动 → 撞碎 → 环扫光波 → 光刃突进 → 增幅 → 星谜核 → 共鸣 → 结算 */
 export const TUTORIAL_STEPS: TutorialStepDef[] = [
   { id: "move", text: "移动：WASD / 方向键，走几步", touchText: "移动：按住左半屏拖动摇杆，走几步" },
   { id: "crush", text: "正对前方方块顶住它，把方块撞碎", touchText: "正对前方方块顶住它，把方块撞碎" },
@@ -106,7 +113,7 @@ const TUTORIAL_LEVEL: LevelDef = {
   tutorial: TUTORIAL_STEPS,
 };
 
-/** 第一章「雾蚀航道」6 关；第 6 关为 Boss 关卡数据位，Boss 实体与专属战斗逻辑仍待实现。 */
+/** 第一章「雾蚀航道」6 关；第 6 关为首发章末首领关「雾噬巢心」（T28）。 */
 const CHAPTER1_LEVELS: LevelDef[] = [
   {
     id: "1-1",
@@ -168,12 +175,13 @@ const CHAPTER1_LEVELS: LevelDef[] = [
     chapter: 1,
     index: 6,
     name: "雾蚀航道 · 雾噬巢心",
-    subtitle: "章节 Boss 关 · Boss 战逻辑待接入",
+    subtitle: "章末首领 · 躲开雾蚀脉冲，用环扫与突进击破巢心",
     size: { cols: 24, rows: 14 },
     layout: { kind: "seed", seed: 606 },
     features: { stubborn: 48, starCore: 18, dazzle: 48, boosts: 5 },
     tiers: [4500, 9000, 13500],
     bossSlot: true,
+    boss: { maxHp: 4, idleSec: 3.2, warnSec: 1.8, strikeDamagePct: 16 },
   },
 ];
 
@@ -183,7 +191,7 @@ const CHAPTER2_LEVELS: LevelDef[] = [
   { id: "2-2", chapter: 2, index: 2, name: "晶爆回廊 · 双脉交汇", subtitle: "利用通道连通多个晶簇", size: { cols: 22, rows: 13 }, layout: { kind: "seed", seed: 202 }, features: { stubborn: 38, starCore: 12, dazzle: 34, boosts: 4 }, tiers: [4000, 8000, 12000] },
   { id: "2-3", chapter: 2, index: 3, name: "晶爆回廊 · 秘辉回声", subtitle: "增加高价值晶体的搜寻与规划", size: { cols: 24, rows: 14 }, layout: { kind: "seed", seed: 203 }, features: { stubborn: 44, starCore: 14, dazzle: 40, boosts: 5 }, tiers: [5000, 10000, 15000] },
   { id: "2-4", chapter: 2, index: 4, name: "晶爆回廊 · 茧室试探", subtitle: "混合高价值目标与高硬度晶簇", size: { cols: 26, rows: 15 }, layout: { kind: "seed", seed: 204 }, features: { stubborn: 50, starCore: 16, dazzle: 46, boosts: 5 }, tiers: [5500, 11000, 16500] },
-  { id: "2-5", chapter: 2, index: 5, name: "晶爆回廊 · 交错脉冲", subtitle: "综合路线规划与连续清扫", size: { cols: 28, rows: 16 }, layout: { kind: "seed", seed: 205 }, features: { stubborn: 56, starCore: 18, dazzle: 52, boosts: 6 }, tiers: [6500, 13000, 19500] },
+  { id: "2-5", chapter: 2, index: 5, name: "晶爆回廊 · 交错脉冲", subtitle: "综合路线规划与连续环扫光波", size: { cols: 28, rows: 16 }, layout: { kind: "seed", seed: 205 }, features: { stubborn: 56, starCore: 18, dazzle: 52, boosts: 6 }, tiers: [6500, 13000, 19500] },
   { id: "2-6", chapter: 2, index: 6, name: "晶爆回廊 · 回响之心", subtitle: "章节 Boss 关 · Boss 战逻辑待接入", size: { cols: 30, rows: 17 }, layout: { kind: "seed", seed: 206 }, features: { stubborn: 62, starCore: 20, dazzle: 58, boosts: 6 }, tiers: [7000, 14000, 21000], bossSlot: true },
 ];
 
@@ -203,11 +211,11 @@ const CHAPTER4_LEVELS: LevelDef[] = [
   { id: "4-2", chapter: 4, index: 2, name: "蚀星之潮 · 双潮叠涌", subtitle: "高硬度晶簇与高分目标并存", size: { cols: 26, rows: 15 }, layout: { kind: "seed", seed: 402 }, features: { stubborn: 56, starCore: 16, dazzle: 48, boosts: 6 }, tiers: [6500, 13000, 19500] },
   { id: "4-3", chapter: 4, index: 3, name: "蚀星之潮 · 断航星环", subtitle: "多层障碍与狭窄通道组合", size: { cols: 28, rows: 16 }, layout: { kind: "seed", seed: 403 }, features: { stubborn: 64, starCore: 18, dazzle: 54, boosts: 6 }, tiers: [7500, 15000, 22500] },
   { id: "4-4", chapter: 4, index: 4, name: "蚀星之潮 · 晶蚀风眼", subtitle: "高密度综合挑战", size: { cols: 30, rows: 17 }, layout: { kind: "seed", seed: 404 }, features: { stubborn: 72, starCore: 20, dazzle: 60, boosts: 7 }, tiers: [8500, 17000, 25500] },
-  { id: "4-5", chapter: 4, index: 5, name: "蚀星之潮 · 终航前线", subtitle: "终战前的极限冲刺", size: { cols: 32, rows: 18 }, layout: { kind: "seed", seed: 405 }, features: { stubborn: 80, starCore: 22, dazzle: 66, boosts: 7 }, tiers: [9500, 19000, 28500] },
+  { id: "4-5", chapter: 4, index: 5, name: "蚀星之潮 · 终航前线", subtitle: "终战前的极限突进", size: { cols: 32, rows: 18 }, layout: { kind: "seed", seed: 405 }, features: { stubborn: 80, starCore: 22, dazzle: 66, boosts: 7 }, tiers: [9500, 19000, 28500] },
   { id: "4-6", chapter: 4, index: 6, name: "蚀星之潮 · 终焉", subtitle: "终章 Boss 关 · Boss 战逻辑待接入", size: { cols: 34, rows: 19 }, layout: { kind: "seed", seed: 406 }, features: { stubborn: 88, starCore: 24, dazzle: 72, boosts: 8 }, tiers: [10500, 21000, 31500], bossSlot: true },
 ];
 
-/** 24 个正式关卡按章节顺序排列，教学序章单独计数。Boss 关当前只是关卡数据与选关入口。 */
+/** 24 个正式关卡按章节顺序排列，教学序章单独计数。仅 1-6 已接入可玩首领（T28），其余章末关暂为关卡数据与选关入口。 */
 export const CAMPAIGN_LEVELS: LevelDef[] = [
   ...CHAPTER1_LEVELS,
   ...CHAPTER2_LEVELS,

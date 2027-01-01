@@ -7,11 +7,11 @@ export interface Player {
   facing: Vec2;
   purifyLevel: 1 | 2 | 3;
   destroyedCount: number;
-  /** 清扫充能（0..maxCharges） */
+  /** 环扫光波充能（0..maxCharges） */
   sweepCharges: number;
   /** 距下次充能的剩余秒 */
   sweepRecharge: number;
-  /** 冲刺剩余冷却秒 */
+  /** 光刃突进剩余冷却秒 */
   dashCooldown: number;
   dashActive: boolean;
   dashTime: number;

@@ -61,16 +61,20 @@ export interface Toast {
   ttl: number;
 }
 
-/** 两个主动操作：清扫（左键·充能）、冲刺（右键·冷却） */
+/** 两个主动操作：环扫光波（左键·充能）、光刃突进（右键·冷却） */
 export type SkillId = "sweep" | "dash";
 
 export type GamePhase = "playing" | "settled";
+
+/** 结算原因：cleared=清场通关；energyZero=星能耗尽（失败，不解锁下一关、不播章末剧情） */
+export type SettleReason = "cleared" | "energyZero";
 
 export interface GameResult {
   score: number;
   /** 达标的档位数 0..3 */
   tiersReached: number;
   timeSec: number;
+  reason: SettleReason;
 }
 
 /** 表现层语义事件（核心只发事件，渲染/HUD/音效各自消费，不反向依赖） */
@@ -85,6 +89,33 @@ export type FxEvent =
   | { type: "boost-picked"; col: number; row: number; buff: BuffId }
   | { type: "star-core"; col: number; row: number; radius: number }
   | { type: "resonance-start" }
-  | { type: "resonance-end" };
+  | { type: "resonance-end" }
+  | { type: "boss-telegraph"; col: number; row: number; radius: number; duration: number }
+  | { type: "boss-strike"; col: number; row: number; radius: number; hit: boolean; damage: number }
+  | { type: "boss-hurt"; hp: number; maxHp: number; col: number; row: number }
+  | { type: "boss-defeated" };
+
+/** 章末首领阶段：idle=蓄力待机，telegraph=预警中，defeated=已击败 */
+export type BossPhase = "idle" | "telegraph" | "defeated";
+
+/** 章末首领运行时状态（仅在配置了 boss 的关卡启用） */
+export interface BossState {
+  /** 首领核心所在格与世界像素坐标 */
+  col: number;
+  row: number;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  phase: BossPhase;
+  /** 当前阶段剩余秒数 */
+  timer: number;
+  /** 预警锁定的危险区中心格（3×3，半径 radius） */
+  targetCol: number;
+  targetRow: number;
+  radius: number;
+  /** 受击冷却剩余秒数，防止单次技能连扣 */
+  hitCooldown: number;
+}
 
 

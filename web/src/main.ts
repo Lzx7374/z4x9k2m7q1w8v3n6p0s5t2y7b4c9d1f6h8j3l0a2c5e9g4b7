@@ -355,7 +355,7 @@ async function boot(): Promise<void> {
     return appState === "playing" && !paused && !screens.storyOpen;
   }
 
-  // 按设备模式开关画布鼠标技能：PC 模式左键清扫/右键冲刺，触控模式交给屏幕按钮
+  // 按设备模式开关画布鼠标技能：PC 模式左键环扫光波/右键光刃突进，触控模式交给屏幕按钮
   const kb = new Keyboard();
   kb.mouseEnabled = !hud.isTouch;
   hud.onModeChange = (mode) => {
@@ -415,20 +415,23 @@ async function boot(): Promise<void> {
       hud.setTutorial(null, 0, "");
     }
     const res = game.result;
+    const cleared = res.reason === "cleared";
     const prevBest = progress.best[level.id] ?? 0;
     progress.best[level.id] = Math.max(prevBest, res.score);
     const nextIdx = levelIndex + 1;
     const hasNext = nextIdx < levels.length;
-    if (hasNext && progress.unlocked < nextIdx) progress.unlocked = nextIdx;
+    // 仅清场通关解锁下一关；星能耗尽=失败，不解锁
+    if (cleared && hasNext && progress.unlocked < nextIdx) progress.unlocked = nextIdx;
     saveProgress(progress);
     refreshLevelInfos();
     screens.updateMenuInfo(buildMenuInfo());
     const show = (): void => {
-      hud.showSettle(res, { levelName: level.name, totalTiers: game.tiers.length, hasNext });
+      // 下一关按钮仅在清场通关且确有下一关时出现
+      hud.showSettle(res, { levelName: level.name, totalTiers: game.tiers.length, hasNext: cleared && hasNext });
     };
-    // 章节 Boss 关首次通关：先播收尾剧情，再展示结算面板
+    // 章节 Boss 关首次清场通关：先播收尾剧情，再展示结算面板；星能耗尽不播
     const chapterEndStory = `chapter${level.chapter}-end`;
-    if (level.bossSlot && STORIES[chapterEndStory] && !progress.storySeen[chapterEndStory]) {
+    if (cleared && level.bossSlot && STORIES[chapterEndStory] && !progress.storySeen[chapterEndStory]) {
       screens.showStory(chapterEndStory, () => {
         markStorySeen(chapterEndStory);
         show();

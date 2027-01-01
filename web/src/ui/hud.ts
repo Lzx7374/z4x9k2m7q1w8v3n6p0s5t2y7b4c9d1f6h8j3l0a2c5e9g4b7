@@ -27,6 +27,10 @@ export class Hud {
   private tutStepEl!: HTMLElement;
   private tutTextEl!: HTMLElement;
   private settleNextBtn!: HTMLElement;
+  private bossBarEl!: HTMLElement;
+  private bossPipsEl!: HTMLElement;
+  private bossWarnEl!: HTMLElement;
+  private bossPipsKey = "";
   private levelsEl!: HTMLElement;
   private levelsListEl!: HTMLElement;
   private levelInfos: { name: string; size?: string; locked: boolean; best: number }[] = [];
@@ -124,6 +128,18 @@ export class Hud {
 
       #hud .toast{position:absolute;top:calc(98px + var(--sa-top,0px));left:0;right:0;text-align:center;font-size:16px;font-weight:600;color:#ffe066;text-shadow:0 2px 8px rgba(0,0,0,.85);opacity:0;transition:opacity .2s;pointer-events:none;padding:0 12px}
       #hud.touch .toast{top:calc(84px + var(--sa-top,0px));font-size:14px}
+
+      /* 章末首领血条与预警横幅（位于顶部信息下方） */
+      #hud .bossbar{position:absolute;top:calc(42px + var(--sa-top,0px));left:50%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:12}
+      #hud .bossbar .bname{font-size:13px;font-weight:700;color:#ffb3d9;letter-spacing:.08em;text-shadow:0 2px 8px rgba(0,0,0,.9)}
+      #hud .bossbar .btrack{display:flex;gap:4px;padding:3px 5px;background:rgba(12,6,20,.72);border:1px solid rgba(255,107,214,.45);border-radius:999px}
+      #hud .bossbar .bpip{width:26px;height:9px;border-radius:5px;background:linear-gradient(90deg,#ff5f9e,#ff9df0);box-shadow:0 0 8px rgba(255,107,214,.55);transition:opacity .2s,background .2s}
+      #hud .bossbar .bpip.empty{background:rgba(255,255,255,.14);box-shadow:none}
+      #hud .bossbar .bwarn{font-size:13px;font-weight:700;color:#fff;background:rgba(220,40,80,.9);border:1px solid rgba(255,210,220,.7);border-radius:8px;padding:2px 12px;opacity:0;transition:opacity .12s;animation:bossWarn .55s ease-in-out infinite alternate}
+      #hud .bossbar .bwarn.on{opacity:1}
+      @keyframes bossWarn{0%{transform:scale(1)}100%{transform:scale(1.06)}}
+      #hud.touch .bossbar{top:calc(34px + var(--sa-top,0px))}
+      #hud.touch .bossbar .bpip{width:20px;height:8px}
 
       #hud .bottom{position:absolute;left:0;right:0;bottom:calc(14px + var(--sa-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
       #hud .ebar{width:min(520px,80vw);height:14px;background:rgba(0,0,0,.55);border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
@@ -260,6 +276,11 @@ export class Hud {
         <button type="button" class="iconbtn pc-only" id="about-btn">关于</button>
         <button type="button" class="iconbtn" id="pause-btn" aria-label="暂停" title="暂停 (Esc)">暂停</button>
       </div>
+      <div class="bossbar" id="bossbar">
+        <div class="bname" id="boss-name">雾噬巢心</div>
+        <div class="btrack" id="boss-pips"></div>
+        <div class="bwarn" id="boss-warn">危险 · 离开红色警示区</div>
+      </div>
       <div class="buffs" id="buffs"></div>
       <div class="toast" id="toast"></div>
       <div class="tutorial" id="tutorial" role="status" aria-live="polite"><b id="tut-step">教学 1/8</b><span id="tut-text"></span></div>
@@ -338,6 +359,9 @@ export class Hud {
     this.tutStepEl = this.q("#tut-step");
     this.tutTextEl = this.q("#tut-text");
     this.settleNextBtn = this.q("#next-level");
+    this.bossBarEl = this.q("#bossbar");
+    this.bossPipsEl = this.q("#boss-pips");
+    this.bossWarnEl = this.q("#boss-warn");
     this.levelsEl = this.q("#levels");
     this.levelsListEl = this.q("#levels-list");
     this.sweepCard = this.q("#sk-sweep");
@@ -675,6 +699,24 @@ export class Hud {
     this.buffsEl.innerHTML = active
       .map((id) => `<span>${CONFIG.buff.defs[id].name} Lv.${game.buffs[id]}</span>`)
       .join("");
+
+    // 章末首领血条与预警横幅
+    const boss = game.boss;
+    if (boss && boss.phase !== "defeated") {
+      this.bossBarEl.style.display = "flex";
+      const key = `${boss.hp}/${boss.maxHp}`;
+      if (key !== this.bossPipsKey) {
+        this.bossPipsKey = key;
+        this.bossPipsEl.innerHTML = Array.from({ length: boss.maxHp }, (_, i) =>
+          `<span class="bpip${i < boss.hp ? "" : " empty"}"></span>`,
+        ).join("");
+      }
+      this.bossWarnEl.classList.toggle("on", boss.phase === "telegraph");
+    } else {
+      this.bossBarEl.style.display = "none";
+      this.bossWarnEl.classList.remove("on");
+      this.bossPipsKey = "";
+    }
 
     // 提示条
     const latest = game.toasts.length > 0 ? game.toasts[game.toasts.length - 1] : null;
