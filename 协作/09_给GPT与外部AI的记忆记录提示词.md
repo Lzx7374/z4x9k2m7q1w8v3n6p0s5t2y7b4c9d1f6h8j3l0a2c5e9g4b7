@@ -9,7 +9,7 @@
 - 分工：凌子轩（我）T38-T42、T47、T55、U01-U06、U08（14 项）；郑浩君 T01-T12、T14-T16、T18-T28、T33-T35、T43-T46、T48-T50、T52、T54、U07（39 项，统筹与工程集成）；林俊宇 T13、T17；阙榆轩 T29-T32、T36-T37；老师 T51、T53。
 - 当前进度（2027-01-01 18:15）：已完成 6 项（T01 T06 T07 T08 T09 T10）；部分完成 3 项（T02 T03 T05）；草案 5 份（资料/U01、U02、U03 归我；资料/T43、T44 归郑浩君）；其余未开工。
 - 沟通用微信群聊，单个文件上限 1GB；游戏本体、安卓构建环境、调试安装包、历史截图目前只在凌子轩这台电脑上。
-- 团队共有仓库（GitHub，已公开）：https://github.com/Lzx7374/CrystalRoute
+- 团队共有仓库（GitHub，已公开）：https://github.com/Lzx7374/z4x9k2m7q1w8v3n6p0s5t2y7b4c9d1f6h8j3l0a2c5e9g4b7
 
 ## 团队记忆存在哪（所有 AI 记同一份）
 - 团队总记忆：仓库里的 `协作/00_团队记忆_必读.md`
@@ -22,9 +22,9 @@
 所以：
 1. 绝对不要声称“我已经写入仓库/已经保存到文件/已经更新记录”。
 2. 如果你能联网，可以尝试打开公开链接读最新内容：
-   - https://raw.githubusercontent.com/Lzx7374/CrystalRoute/main/协作/00_团队记忆_必读.md
-   - https://raw.githubusercontent.com/Lzx7374/CrystalRoute/main/协作/进度日志.md
-   - https://raw.githubusercontent.com/Lzx7374/CrystalRoute/main/协作/任务详解_凌子轩.md
+   - https://raw.githubusercontent.com/Lzx7374/z4x9k2m7q1w8v3n6p0s5t2y7b4c9d1f6h8j3l0a2c5e9g4b7/main/协作/00_团队记忆_必读.md
+   - https://raw.githubusercontent.com/Lzx7374/z4x9k2m7q1w8v3n6p0s5t2y7b4c9d1f6h8j3l0a2c5e9g4b7/main/协作/进度日志.md
+   - https://raw.githubusercontent.com/Lzx7374/z4x9k2m7q1w8v3n6p0s5t2y7b4c9d1f6h8j3l0a2c5e9g4b7/main/协作/任务详解_凌子轩.md
    链接里的中文路径打不开或者你没联网，就让我把内容贴给你，按我贴的来，不要编。
 3. 你负责的是：**替我把这一轮该记的内容写成固定格式的“记忆记录块”**，由我复制给 WorkBuddy / 自己贴进仓库。真正写入由我或 WorkBuddy 完成。
 
