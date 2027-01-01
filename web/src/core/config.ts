@@ -38,12 +38,12 @@ export const CONFIG = {
     /** 每破坏一块，基础耗时减少对应值，达到每类下限后不再缩短。 */
     reductionPerDestroyed: { dazzle: 0.001, light: 0.004, medium: 0.008, heavy: 0.012, starCore: 0.004 },
     minimumByKind: { dazzle: 0.045, light: 0.18, medium: 0.38, heavy: 0.65, starCore: 0.16 },
-    /** 冲刺单独设绝对下限，避免后期乘算后完全无反馈。 */
+    /** 光刃突进单独设绝对下限，避免后期乘算后完全无反馈。 */
     dashMinimum: 0.035,
   },
-  /** 清扫（左键）：九宫格，充能 */
+  /** 环扫光波（左键）：九宫格，充能 */
   sweep: { maxCharges: 3, rechargeSec: 4 },
-  /** 冲刺（右键）：冷却，向前冲刺；撞碎耗时 = 普通撞碎耗时 × dashFactor（很快但非秒碎） */
+  /** 光刃突进（右键）：冷却，向前突进；撞碎耗时 = 普通撞碎耗时 × dashFactor（很快但非秒碎） */
   dash: { cooldown: 5.0, distance: 9, duration: 0.18, dashFactor: 0.025 },
   /** 三档目标（阶段 1 校准：满盘总收益约 13k–15k，最高档需清掉约八成以上） */
   tiers: [4000, 8000, 12000],
@@ -73,6 +73,32 @@ export const CONFIG = {
       spinSpeed: { name: "星环蓄能匣", desc: "环扫光波充能上限 +1", maxLevel: 2, step: 1 },
       torque: { name: "共振环刃", desc: "环扫光波范围扩大一圈", maxLevel: 2, step: 1 },
     },
+  },
+  /**
+   * 章末首领「雾噬巢心」（首发仅 1-6 启用，见 levels.ts 的 boss 字段）。
+   * 预警→落点循环；玩家用已教学技能（环扫光波/光刃突进/星谜核波及）反制扣 HP。
+   * 预警同时给地面危险区、HUD 文字与音效提示，不单靠颜色，满足静音/低画质/色觉差异可操作。
+   */
+  boss: {
+    maxHp: 4,
+    /** 待机蓄力时长（秒） */
+    idleSec: 3.2,
+    /** 预警到落点的反应窗口（秒） */
+    warnSec: 1.8,
+    /** 危险区半径（1 = 3×3） */
+    strikeRadius: 1,
+    /** 命中玩家扣除的星能（占满值百分比） */
+    strikeDamagePct: 16,
+    /** 成功闪避的奖励分 */
+    dodgeBonus: 120,
+    /** 击败首领的奖励分 */
+    defeatBonus: 800,
+    /** 受击冷却（秒），避免单次技能连扣多血 */
+    hitCooldown: 0.55,
+    /** 反制命中距离（格，玩家到首领核心的欧氏距离上限） */
+    counterRangeCols: 2.4,
+    /** 首领核心固定格（列取中线，行靠近顶部），满密集场地中此 3×3 清空作巢心空腔 */
+    rowFromTop: 1,
   },
 } as const;
 
