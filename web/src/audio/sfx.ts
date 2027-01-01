@@ -148,6 +148,28 @@ export class Sfx {
       case "resonance-end":
         this.tone(440, 0.3, "sine", 0.05, 220);
         break;
+      case "boss-telegraph":
+        this.tone(520, 0.16, "square", 0.045, 680);
+        this.tone(520, 0.16, "square", 0.045, 680, 0.24);
+        break;
+      case "boss-strike":
+        if (ev.hit) {
+          this.tone(140, 0.32, "sawtooth", 0.09, 55);
+          this.tone(90, 0.36, "sine", 0.08, 40, 0.03);
+        } else {
+          this.tone(660, 0.14, "triangle", 0.05, 990);
+        }
+        break;
+      case "boss-hurt":
+        this.tone(300, 0.14, "square", 0.06, 180);
+        this.tone(720, 0.18, "triangle", 0.055, 480, 0.04);
+        break;
+      case "boss-defeated":
+        this.tone(330, 0.3, "triangle", 0.08, 660);
+        this.tone(495, 0.42, "triangle", 0.075, 990, 0.08);
+        this.tone(660, 0.55, "sine", 0.07, 1320, 0.16);
+        this.tone(990, 0.7, "sine", 0.05, undefined, 0.26);
+        break;
       case "sweep-denied":
       case "dash-denied":
         if (this.throttle("deny", 120)) return;

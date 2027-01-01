@@ -7,7 +7,7 @@ import { createPlayer, onDestroyed } from "./player";
 import type { Player } from "./player";
 import type { LevelDef } from "./levels";
 import { levelSize } from "./levels";
-import type { BlockDef, BoostItem, BuffId, FxEvent, GamePhase, GameResult, Toast } from "./types";
+import type { BlockDef, BossState, BoostItem, BuffId, FxEvent, GamePhase, GameResult, SettleReason, Toast } from "./types";
 
 export interface TickInput {
   moveX: number;
@@ -52,6 +52,8 @@ export class Game {
   toasts: Toast[] = [];
   /** 语义事件队列（供渲染层 / HUD / 音效消费） */
   private events: FxEvent[] = [];
+  /** 章末首领状态（仅配置了 boss 的关卡启用，首发 1-6） */
+  boss: BossState | null = null;
 
   constructor(private rng: () => number = Math.random, level?: LevelDef) {
     this.level = level;
@@ -68,6 +70,37 @@ export class Game {
     const gen = grid.generateField(this.rng, level);
     this.field = gen.field;
     this.boosts = gen.boosts;
+    if (level?.boss) this.initBoss(level.boss);
+  }
+
+  /** 初始化章末首领，并在核心周围清出 3×3「巢心空腔」（只增可达格，不破坏连通性） */
+  private initBoss(cfg: NonNullable<LevelDef["boss"]>): void {
+    const cell = CONFIG.field.cell;
+    const col = Math.floor(this.cols / 2);
+    const row = Math.min(CONFIG.boss.rowFromTop, Math.max(1, this.rows - 2));
+    for (let dc = -1; dc <= 1; dc++) {
+      for (let dr = -1; dr <= 1; dr++) {
+        grid.destroyAt(this.field, col + dc, row + dr);
+      }
+    }
+    this.boosts = this.boosts.filter(
+      (b) => !(Math.abs(b.col - col) <= 1 && Math.abs(b.row - row) <= 1),
+    );
+    const maxHp = cfg.maxHp ?? CONFIG.boss.maxHp;
+    this.boss = {
+      col,
+      row,
+      x: (col + 0.5) * cell,
+      y: (row + 0.5) * cell,
+      hp: maxHp,
+      maxHp,
+      phase: "idle",
+      timer: cfg.idleSec ?? CONFIG.boss.idleSec,
+      targetCol: col,
+      targetRow: row,
+      radius: CONFIG.boss.strikeRadius,
+      hitCooldown: 0,
+    };
   }
 
   tick(dt: number, input: TickInput): void {
@@ -87,6 +120,8 @@ export class Game {
       if (p.dashDir.x !== 0) this.moveAxis("x", p.dashDir.x * sp * dt);
       if (p.dashDir.y !== 0) this.moveAxis("y", p.dashDir.y * sp * dt);
       this.tickCrush(dt, true);
+      // 光刃突进穿过首领核心 → 反制扣血
+      if (this.playerHitsBoss(CONFIG.boss.counterRangeCols)) this.damageBoss();
       if (p.dashTime <= 0) {
         p.dashActive = false;
         p.dashTime = 0;
@@ -151,12 +186,97 @@ export class Game {
 
     const et = energy.tickStarEnergy(this.energy, dt);
     if (et.resonanceEnded) this.events.push({ type: "resonance-end" });
-    if (et.zeroed) this.settle();
-    // 全部可打碎方块清空 → 自动结算（无需玩家手动结算）
+    if (this.phase === "playing") this.tickBoss(dt);
+    if (this.energy.current <= 0) this.settle("energyZero");
+    // 全部可打碎方块清空 → 自动结算；首领关由 settleIfCleared 内部守卫排除，须击败首领
     this.settleIfCleared();
   }
 
-  /** 当前清扫充能上限（基础 3 + 聚能环） */
+  /** 章末首领状态机：待机蓄力 → 预警 → 落点判定（命中扣星能 / 闪避加分）→ 回到待机 */
+  private tickBoss(dt: number): void {
+    const b = this.boss;
+    if (!b || b.phase === "defeated") return;
+    b.hitCooldown = Math.max(0, b.hitCooldown - dt);
+    const cfg = this.level?.boss;
+    const idleSec = cfg?.idleSec ?? CONFIG.boss.idleSec;
+    const warnSec = cfg?.warnSec ?? CONFIG.boss.warnSec;
+    b.timer -= dt;
+    if (b.timer > 0) return;
+    if (b.phase === "idle") {
+      // 锁定玩家当前所在格为危险区中心，clamp 到场地内
+      const cell = CONFIG.field.cell;
+      const pc = Math.floor(this.player.x / cell);
+      const pr = Math.floor(this.player.y / cell);
+      b.targetCol = clamp(pc, b.radius, this.cols - 1 - b.radius);
+      b.targetRow = clamp(pr, b.radius, this.rows - 1 - b.radius);
+      b.phase = "telegraph";
+      b.timer = warnSec;
+      this.events.push({
+        type: "boss-telegraph",
+        col: b.targetCol,
+        row: b.targetRow,
+        radius: b.radius,
+        duration: warnSec,
+      });
+      this.addToast("雾蚀脉冲预警：离开红色危险区！");
+    } else if (b.phase === "telegraph") {
+      const cell = CONFIG.field.cell;
+      const pc = Math.floor(this.player.x / cell);
+      const pr = Math.floor(this.player.y / cell);
+      const hit =
+        Math.abs(pc - b.targetCol) <= b.radius && Math.abs(pr - b.targetRow) <= b.radius;
+      const damage = hit ? (cfg?.strikeDamagePct ?? CONFIG.boss.strikeDamagePct) : 0;
+      if (hit) {
+        // 命中：扣星能；共鸣期间减半以保留反制空间；扣到 0 交由上方 energyZero 结算
+        const actual = this.energy.overloadRemaining > 0 ? damage * 0.5 : damage;
+        this.energy.current = Math.max(0, this.energy.current - actual);
+        this.addToast(`被雾蚀脉冲击中 · 星能 -${actual.toFixed(0)}%`);
+      } else {
+        this.score += CONFIG.boss.dodgeBonus;
+        this.addToast(`闪避成功 · 评分 +${CONFIG.boss.dodgeBonus}`);
+      }
+      this.events.push({
+        type: "boss-strike",
+        col: b.targetCol,
+        row: b.targetRow,
+        radius: b.radius,
+        hit,
+        damage,
+      });
+      b.phase = "idle";
+      b.timer = idleSec;
+    }
+  }
+
+  /** 玩家是否在首领核心反制距离内（按格数） */
+  private playerHitsBoss(rangeCols: number): boolean {
+    const b = this.boss;
+    if (!b || b.phase === "defeated" || b.hitCooldown > 0) return false;
+    const r = rangeCols * CONFIG.field.cell;
+    const dx = this.player.x - b.x;
+    const dy = this.player.y - b.y;
+    return dx * dx + dy * dy <= r * r;
+  }
+
+  /** 反制命中首领：扣 1 点 HP，带受击冷却；归零则击败并结算 cleared（回写 T18） */
+  private damageBoss(): void {
+    const b = this.boss;
+    if (!b || b.phase === "defeated" || b.hitCooldown > 0) return;
+    b.hp = Math.max(0, b.hp - 1);
+    b.hitCooldown = CONFIG.boss.hitCooldown;
+    this.events.push({ type: "boss-hurt", hp: b.hp, maxHp: b.maxHp, col: b.col, row: b.row });
+    if (b.hp <= 0) {
+      b.phase = "defeated";
+      this.score += CONFIG.boss.defeatBonus;
+      this.events.push({ type: "boss-defeated" });
+      this.addToast("雾噬巢心已击破！");
+      this.settle("cleared");
+    } else {
+      this.addToast(`反制命中巢心 · 剩余 ${b.hp}/${b.maxHp}`);
+    }
+  }
+
+  /** 当前环扫光波充能上限（基础 3 + 聚能环） */
   sweepMaxCharges(): number {
     return CONFIG.sweep.maxCharges + this.buffs.spinSpeed * CONFIG.buff.defs.spinSpeed.step;
   }
@@ -166,22 +286,22 @@ export class Game {
     return CONFIG.sweep.rechargeSec * Math.pow(CONFIG.buff.defs.drill.factor, this.buffs.drill);
   }
 
-  /** 当前冲刺冷却（跃迁推进缩短） */
+  /** 当前光刃突进冷却（跃迁推进缩短） */
   dashCooldownSec(): number {
     return CONFIG.dash.cooldown * Math.pow(CONFIG.buff.defs.gearbox.factor, this.buffs.gearbox);
   }
 
-  /** 当前清扫半径（格，1 = 3×3；环刃扩展每级 +1） */
+  /** 当前环扫光波半径（格，1 = 3×3；环刃扩展每级 +1） */
   sweepRadius(): number {
     return 1 + this.buffs.torque * CONFIG.buff.defs.torque.step;
   }
 
-  /** 冲刺撞碎判定半径（扩幅力场每级加宽） */
+  /** 光刃突进撞碎判定半径（扩幅力场每级加宽） */
   dashReach(): number {
     return CONFIG.player.radius + 0.75 + this.buffs.widen * CONFIG.buff.defs.widen.step;
   }
 
-  /** 左键：九宫格（可被环刃扩展扩大）清扫（充能型；共鸣期间无冷却不耗充能） */
+  /** 左键：九宫格（可被环刃扩展扩大）环扫光波（充能型；共鸣期间无冷却不耗充能） */
   trySweep(): ActionOutcome {
     const empty: ActionOutcome = { destroyed: [], scoreGain: 0 };
     if (this.phase !== "playing") return empty;
@@ -214,11 +334,13 @@ export class Game {
       }
     }
     this.events.push({ type: "sweep", col, row, radius, charges: p.sweepCharges });
+    // 环扫光波覆盖到首领核心 → 反制扣血（与技能半径一致）
+    if (this.playerHitsBoss(radius + 0.8)) this.damageBoss();
     this.settleIfCleared();
     return { destroyed, scoreGain: gain };
   }
 
-  /** 右键：向前冲刺（冷却型；共鸣期间无冷却） */
+  /** 右键：向前光刃突进（冷却型；共鸣期间无冷却） */
   tryDash(): ActionOutcome {
     const empty: ActionOutcome = { destroyed: [], scoreGain: 0 };
     if (this.phase !== "playing") return empty;
@@ -256,21 +378,23 @@ export class Game {
     return n;
   }
 
-  /** 全部可打碎方块清空 → 自动结算（不可手动/提前结算） */
+  /** 全部可打碎方块清空 → 自动结算（不可手动/提前结算）；首领关跳过，须击败首领方可通关 */
   private settleIfCleared(): void {
     if (this.phase !== "playing") return;
+    if (this.boss) return;
     if (this.breakableRemaining() > 0) return;
-    this.settle();
+    this.settle("cleared");
   }
 
   /** 结算：仅由「可打碎方块全部清空」或「星能归零」自动触发 */
-  private settle(): void {
+  private settle(reason: SettleReason): void {
     if (this.phase !== "playing") return;
     this.phase = "settled";
     this.result = {
       score: this.score,
       tiersReached: tiersReached(this.score, this.tiers),
       timeSec: this.time,
+      reason,
     };
   }
 
@@ -357,7 +481,7 @@ export class Game {
   private collides(x: number, y: number): boolean {
     const r = CONFIG.player.radius;
     const cell = CONFIG.field.cell;
-    // 场地边界按实体墙处理：防止冲刺时先越界、再从界外绕过边界方块
+    // 场地边界按实体墙处理：防止光刃突进时先越界、再从界外绕过边界方块
     if (
       x < cell / 2 ||
       x > this.cols * cell - cell / 2 ||
@@ -383,7 +507,7 @@ export class Game {
     return false;
   }
 
-  /** 当前方块撞碎耗时（秒）：按方块种类，冲刺时按系数缩短（仍按硬度/已有进度计时） */
+  /** 当前方块撞碎耗时（秒）：按方块种类，光刃突进时按系数缩短（仍按硬度/已有进度计时） */
   crushDuration(b: BlockDef, dash: boolean): number {
     const kind = b.kind;
     const base = CONFIG.crush.byKind[kind] as number;
@@ -454,6 +578,11 @@ export class Game {
     const R = CONFIG.starCore.radius;
     const until = this.time + CONFIG.starCore.duration;
     this.events.push({ type: "star-core", col: center.col, row: center.row, radius: R });
+    // 星谜核 3×3 虹彩晶化波及首领核心 → 反制扣血
+    if (this.boss && this.boss.phase !== "defeated" &&
+        Math.abs(this.boss.col - center.col) <= R && Math.abs(this.boss.row - center.row) <= R) {
+      this.damageBoss();
+    }
     for (let dc = -R; dc <= R; dc++) {
       for (let dr = -R; dr <= R; dr++) {
         if (dc === 0 && dr === 0) continue;
