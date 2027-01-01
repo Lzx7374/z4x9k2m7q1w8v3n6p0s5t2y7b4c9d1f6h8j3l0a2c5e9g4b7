@@ -1,0 +1,81 @@
+[
+  {
+    "id": "5-1",
+    "chapter": 5,
+    "index": 1,
+    "name": "返航灯塔 · 远灯初现",
+    "subtitle": "沿外侧清出第一条返航线",
+    "size": {
+      "cols": 22,
+      "rows": 13
+    },
+    "layout": {
+      "kind": "seed",
+      "seed": 801
+    },
+    "features": {
+      "stubborn": 36,
+      "starCore": 12,
+      "dazzle": 36,
+      "boosts": 5
+    },
+    "tiers": [
+      4500,
+      9000,
+      13500
+    ]
+  },
+  {
+    "id": "5-2",
+    "chapter": 5,
+    "index": 2,
+    "name": "返航灯塔 · 交错信标",
+    "subtitle": "穿过两段晶墙，接通失联航标",
+    "size": {
+      "cols": 24,
+      "rows": 14
+    },
+    "layout": {
+      "kind": "seed",
+      "seed": 811
+    },
+    "features": {
+      "stubborn": 44,
+      "starCore": 14,
+      "dazzle": 42,
+      "boosts": 5
+    },
+    "tiers": [
+      5500,
+      11000,
+      16500
+    ]
+  },
+  {
+    "id": "5-3",
+    "chapter": 5,
+    "index": 3,
+    "name": "返航灯塔 · 归航窗口",
+    "subtitle": "借星谜核打开回港的最后一道缺口",
+    "size": {
+      "cols": 26,
+      "rows": 15
+    },
+    "layout": {
+      "kind": "seed",
+      "seed": 821
+    },
+    "features": {
+      "stubborn": 52,
+      "starCore": 16,
+      "dazzle": 48,
+      "boosts": 6
+    },
+    "tiers": [
+      6500,
+      13000,
+      19500
+    ],
+    "bossSlot": true
+  }
+]
