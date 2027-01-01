@@ -447,7 +447,7 @@ export class Renderer {
     this.ship.position.set(sx, 18, sz);
     this.ship.rotation.y = Math.atan2(p.facing.x, p.facing.y);
 
-    // 冲刺拉伸 + 拖尾
+    // 光刃突进拉伸 + 拖尾
     const targetStretch = p.dashActive ? 1.28 : 1;
     this.ship.scale.z += (targetStretch - this.ship.scale.z) * Math.min(1, dt * 18);
     if (p.dashActive) {

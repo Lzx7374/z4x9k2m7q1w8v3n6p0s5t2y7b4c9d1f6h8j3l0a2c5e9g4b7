@@ -739,8 +739,9 @@ export class Hud {
     this.resetJoystick();
     const total = opts.totalTiers ?? CONFIG.tiers.length;
     const prefix = opts.levelName ? `${opts.levelName} · ` : "";
+    const why = r.reason === "cleared" ? "航道净化完成" : "星能耗尽 · 航行中断";
     this.settleText.textContent =
-      `${prefix}得分 ${r.score} · 达标 ${r.tiersReached}/${total} 档 · 用时 ${r.timeSec.toFixed(0)} 秒`;
+      `${why} · ${prefix}得分 ${r.score} · 达标 ${r.tiersReached}/${total} 档 · 用时 ${r.timeSec.toFixed(0)} 秒`;
     this.settleNextBtn.style.display = opts.hasNext ? "inline-flex" : "none";
     this.settleEl.style.display = "flex";
   }
