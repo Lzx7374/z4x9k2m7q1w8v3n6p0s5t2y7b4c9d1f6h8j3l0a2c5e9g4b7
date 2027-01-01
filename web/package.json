@@ -1,0 +1,46 @@
+{
+  "name": "crystal-erosion-web",
+  "version": "0.1.0",
+  "author": "Dylan Ling",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "description": "《晶蚀航线》单一 Web 代码库（Windows Electron / Android Capacitor 共享）",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "electron": "electron .",
+    "electron:dev": "electron . --dev",
+    "dist:win": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.dl.crystalroute",
+    "productName": "CrystalRoute",
+    "copyright": "Copyright © 2026 Dylan Ling",
+    "directories": {
+      "output": "release_dist"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable"
+    }
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/cli": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@types/three": "^0.187.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "three": "^0.187.0",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.5"
+  }
+}
