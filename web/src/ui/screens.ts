@@ -19,7 +19,7 @@ export interface MenuInfo {
   resumeName: string;
 }
 
-type ModalName = "levels" | "gallery" | "settings" | "about";
+type ModalName = "levels" | "gallery" | "settings";
 
 /** 全屏剧情每张卡的强调色 */
 const STORY_ACCENTS = ["#6ee9ff", "#ffd166", "#ff8be0", "#8dffd0", "#b39dff"];
@@ -49,7 +49,7 @@ export class Screens {
   private typePos = 0;
   private typing = false;
   private launchDone: (() => void) | null = null;
-  private launchTimer: number | null = null;
+  private pendingHash: string | null = null;
   private clearArmedAt = 0;
 
   onStart: (() => void) | null = null;
@@ -79,35 +79,56 @@ export class Screens {
       #screens button:focus-visible{outline:2px solid #9ff2ff;outline-offset:2px}
 
       /* ---------- 启动页 ---------- */
-      #screens .launch{justify-content:center;align-items:center;flex-direction:column;background:radial-gradient(ellipse at 50% 38%,#122447 0%,#070c18 55%,#03050b 100%);overflow:hidden;cursor:pointer}
+      #screens .launch{justify-content:center;align-items:center;flex-direction:column;background:radial-gradient(ellipse at 50% 40%,#2b2f36 0%,#191c21 55%,#0c0e12 100%);overflow:hidden}
       #screens .launch::before{content:"";position:absolute;inset:-20%;background-image:radial-gradient(1.5px 1.5px at 12% 22%,#bdefff 60%,transparent),radial-gradient(1.5px 1.5px at 78% 18%,#ffd1f5 60%,transparent),radial-gradient(1.2px 1.2px at 33% 74%,#b8fff0 60%,transparent),radial-gradient(1.6px 1.6px at 86% 68%,#ffe9a8 60%,transparent),radial-gradient(1.2px 1.2px at 55% 42%,#ffffff 60%,transparent),radial-gradient(1.4px 1.4px at 20% 58%,#9fd8ff 60%,transparent);opacity:.55;animation:launchDrift 9s linear infinite alternate}
       @keyframes launchDrift{from{transform:translate3d(-12px,-8px,0) scale(1)}to{transform:translate3d(12px,10px,0) scale(1.06)}}
       #screens .launch-logo{position:relative;text-align:center;z-index:1}
-      #screens .launch-kicker{font-size:12px;letter-spacing:.5em;color:#8fd4ff;opacity:.8;margin-bottom:14px}
-      #screens .launch-title{font-size:clamp(46px,9vw,96px);font-weight:900;letter-spacing:.08em;background:linear-gradient(120deg,#6ee9ff 0%,#ffffff 38%,#ff8be0 72%,#ffe27a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 26px rgba(110,200,255,.35));animation:launchTitle 1.2s ease-out both}
+      #screens .launch-title{font-size:clamp(56px,10vw,112px);font-weight:900;letter-spacing:.1em;background:linear-gradient(120deg,#eceff4 0%,#ffffff 52%,#c8d3e6 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(220,235,255,.28));animation:launchTitle .9s ease-out both}
       @keyframes launchTitle{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
-      #screens .launch-sub{margin-top:10px;font-size:14px;letter-spacing:.32em;color:#b9d3f5;opacity:.8}
-      #screens .launch-by{position:absolute;bottom:calc(46px + var(--sa-bottom,0px));left:0;right:0;text-align:center;font-size:12px;letter-spacing:.18em;color:#9db4d4;opacity:.75;z-index:1}
-      #screens .launch-bar{width:min(240px,52vw);height:3px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden;margin:26px auto 0}
-      #screens .launch-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#6ee9ff,#ff8be0,#ffe27a);transform-origin:left;animation:launchBar 1.4s linear forwards}
-      @keyframes launchBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+      #screens .launch-stage{display:flex;flex-direction:column;align-items:center;z-index:1}
+      #screens .launch-stage[hidden]{display:none}
+      #screens .launch-bar{width:min(320px,62vw);height:6px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden;margin:30px auto 0}
+      #screens .launch-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2a9df4,#6ee9ff,#ff8be0);transform-origin:left;transform:scaleX(0)}
+      #screens .launch-pct{margin-top:10px;font-size:13px;letter-spacing:.22em;color:#a7bcd8}
 
       /* ---------- 主菜单 ---------- */
-      #screens .menu{align-items:stretch;background:linear-gradient(90deg,rgba(4,7,16,.94) 0%,rgba(4,7,16,.78) 34%,rgba(4,7,16,.28) 62%,rgba(4,7,16,.62) 100%)}
-      #screens .menu-wrap{width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:calc(26px + var(--sa-top,0px)) calc(46px + var(--sa-right,0px)) calc(26px + var(--sa-bottom,0px)) calc(46px + var(--sa-left,0px));box-sizing:border-box}
-      #screens .menu-left{max-width:min(560px,52vw)}
-      #screens .menu-kicker{font-size:12px;letter-spacing:.4em;color:#7fd4ff;margin-bottom:8px;opacity:.85}
-      #screens .menu-title{font-size:clamp(40px,6.4vw,82px);font-weight:900;line-height:1.05;letter-spacing:.06em;margin:0;background:linear-gradient(120deg,#6ee9ff 0%,#ffffff 42%,#ff8be0 78%,#ffe27a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px rgba(60,140,255,.22))}
-      #screens .menu-tag{margin-top:14px;font-size:15px;line-height:1.6;color:#cfe1f7;opacity:.92}
-      #screens .menu-progress{margin-top:20px;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#bfe9ff;background:rgba(10,24,46,.62);border:1px solid rgba(110,220,255,.32);border-radius:999px;padding:7px 14px}
-      #screens .menu-progress b{color:#ffe27a}
-      #screens .menu-best{margin-top:8px;font-size:12px;color:#9db8d8}
-      #screens .menu-right{display:flex;flex-direction:column;gap:10px;width:min(330px,40vw)}
+      #screens .menu{align-items:stretch}
+      body.menu-mode{background-image:linear-gradient(rgba(6,10,20,.28),rgba(6,10,20,.34)),url('/menu-bg.png');background-size:cover;background-position:center;background-attachment:fixed;background-repeat:no-repeat;background-color:#05070e}
+      body.no-canvas #app canvas{visibility:hidden}
+      #screens .menu-wrap{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(26px + var(--sa-top,0px)) calc(28px + var(--sa-right,0px)) calc(30px + var(--sa-bottom,0px)) calc(28px + var(--sa-left,0px));box-sizing:border-box;background:linear-gradient(180deg,rgba(4,7,16,.06) 0%,rgba(4,7,16,.22) 58%,rgba(4,7,16,.58) 100%)}
+      #screens .menu-center{width:100%;max-width:920px;display:flex;flex-direction:column;align-items:center}
+      #screens .menu-kicker{font-size:12px;letter-spacing:.42em;color:#7fd4ff;margin-bottom:10px;opacity:.85;text-align:center}
+      #screens .menu-title{font-size:clamp(52px,9vw,108px);font-weight:900;line-height:1.05;letter-spacing:.06em;margin:0;text-align:center;background:linear-gradient(135deg,#2a9df4 0%,#6ee9ff 45%,#ff8be0 80%,#ffe27a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 26px rgba(80,180,255,.28))}
+      #screens .menu-actions{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:14px;width:min(380px,82vw)}
+      #screens .menu-row{display:flex;gap:12px;width:100%}
+      #screens .menu-row .mbtn{flex:1;min-height:56px;align-items:center;justify-content:center;text-align:center;font-size:16px}
+      #screens .mbtn.big{min-height:78px;font-size:26px;border-radius:18px;align-items:center;justify-content:center;text-align:center;letter-spacing:.14em}
+      #screens .mbtn.big small{font-size:13px;letter-spacing:.06em}
+      #screens .mbtn.corner{position:absolute;top:calc(14px + var(--sa-top,0px));right:calc(16px + var(--sa-right,0px));min-height:44px;padding:8px 20px;font-size:14px;border-radius:12px;align-items:center;justify-content:center}
+      #screens .menu-foot{position:absolute;bottom:calc(8px + var(--sa-bottom,0px));left:0;right:0;text-align:center;font-size:11px;letter-spacing:.14em;color:#7e93b4;opacity:.72}
+      /* ---------- 星图 · 星座关卡页 ---------- */
+      #screens .starmap-progress{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#bfe9ff;background:rgba(10,24,46,.62);border:1px solid rgba(110,220,255,.32);border-radius:999px;padding:7px 16px}
+      #screens .starmap-progress b{color:#ffe27a}
+      #screens .starmap-scroll{overflow-x:auto;overflow-y:hidden;padding:30px 6px 14px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+      #screens .starmap-track{position:relative;display:flex;align-items:flex-start;min-width:max-content;padding:0 40px}
+      #screens .starmap-line{position:absolute;left:115px;right:115px;top:25px;height:3px;background:linear-gradient(90deg,rgba(110,233,255,.5),rgba(255,139,224,.45));border-radius:2px}
+      #screens .lv-star{position:relative;z-index:1;width:150px;display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:none;color:#eaf4ff;cursor:pointer;padding:0;font-family:inherit}
+      #screens .lv-star.gap{margin-left:56px}
+      #screens .lv-star-ico{width:52px;height:52px;flex:none;background:radial-gradient(circle at 35% 30%,#fff7d6,#ffd23e 62%,#c9941f);clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0% 50%);box-shadow:0 0 18px rgba(255,210,62,.45)}
+      #screens .lv-star.cleared .lv-star-ico{background:radial-gradient(circle at 35% 30%,#fff7d6,#ffd23e 62%,#c9941f);box-shadow:0 0 22px rgba(255,210,62,.75),0 0 0 5px rgba(255,210,62,.14)}
+      #screens .lv-star.current .lv-star-ico{background:radial-gradient(circle at 35% 30%,#eafcff,#6ee9ff 60%,#2a9df4);box-shadow:0 0 28px rgba(110,233,255,.85),0 0 0 7px rgba(110,233,255,.2);animation:starPulse 1.6s ease-in-out infinite}
+      @keyframes starPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+      #screens .lv-star.locked .lv-star-ico{background:radial-gradient(circle at 35% 30%,#5c6675,#3a4250 62%,#232936);box-shadow:0 0 8px rgba(16,22,34,.7)}
+      #screens .lv-star-name{font-size:13px;font-weight:800;white-space:nowrap;max-width:146px;overflow:hidden;text-overflow:ellipsis}
+      #screens .lv-star-meta{font-size:11px;color:#9db8d8;white-space:nowrap;max-width:146px;overflow:hidden;text-overflow:ellipsis}
+      #screens .lv-star:disabled{opacity:.5;cursor:not-allowed}
+      #screens .lv-star:not(:disabled):hover .lv-star-name{color:#ffe27a}
       #screens .mbtn{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:10px 20px;box-sizing:border-box;border-radius:14px;border:1px solid rgba(120,200,255,.34);background:rgba(10,20,40,.64);color:#eaf4ff;font-size:17px;font-weight:700;text-align:left;cursor:pointer;touch-action:manipulation;transition:transform .08s ease,border-color .15s ease,background .15s ease}
       #screens .mbtn small{font-size:12px;font-weight:400;color:#9ec2e8;opacity:.9}
       #screens .mbtn:hover{background:rgba(24,48,86,.8);border-color:rgba(130,225,255,.7)}
       #screens .mbtn:active{transform:scale(.97)}
       #screens .mbtn.primary{border:none;background:linear-gradient(135deg,#2a9df4,#6ee9ff 60%,#ff8be0);color:#06101f;box-shadow:0 10px 28px rgba(80,180,255,.26);min-height:68px;font-size:20px}
+      #screens .menu-grid{display:none}
       #screens .mbtn.primary small{color:#0b2638;opacity:.85}
       #screens .mbtn.primary:hover{filter:brightness(1.06)}
       #screens .mbtn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.4)}
@@ -206,6 +227,8 @@ export class Screens {
       #screens .seg{display:flex;border:1px solid rgba(120,200,255,.35);border-radius:10px;overflow:hidden}
       #screens .seg button{min-height:38px;padding:6px 12px;border:none;background:rgba(10,20,40,.5);color:#cfe2f7;font-size:13px;cursor:pointer;touch-action:manipulation}
       #screens .seg button.on{background:linear-gradient(135deg,#2a9df4,#6ee9ff);color:#06101f;font-weight:700}
+      #screens .set-about{margin-top:14px;padding-top:14px;border-top:1px solid rgba(120,200,255,.18);display:flex;flex-direction:column;gap:6px}
+      #screens .set-about .about-title{font-size:20px}
       #screens .set-danger{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:4px}
       #screens .hint-ok{font-size:12px;color:#9ff2c4}
 
@@ -292,7 +315,6 @@ export class Screens {
     this.levelsEl = this.q("#scr-levels");
     this.galleryEl = this.q("#scr-gallery");
     this.settingsEl = this.q("#scr-settings");
-    this.aboutEl = this.q("#scr-about");
 
     this.bindEvents();
     this.buildGallery();
@@ -321,36 +343,32 @@ export class Screens {
       .join("");
     return `
       <section class="screen launch" id="scr-launch">
-        <div class="launch-logo">
-          <div class="launch-kicker">CRYSTAL ROUTE</div>
-          <div class="launch-title">晶蚀航线</div>
-          <div class="launch-sub">把灯点起来</div>
-          <div class="launch-bar"><i></i></div>
+        <div class="launch-stage" id="launch-stage-logo">
+          <div class="launch-logo"><div class="launch-title">晶蚀航线</div></div>
         </div>
-        <div class="launch-by">Dylan Ling 呈现 · 点击任意处跳过</div>
+        <div class="launch-stage" id="launch-stage-loading" hidden>
+          <div class="launch-logo"><div class="launch-title">晶蚀航线</div></div>
+          <div class="launch-bar"><i id="launch-bar-fill"></i></div>
+          <div class="launch-pct" id="launch-pct">0%</div>
+        </div>
       </section>
 
       <section class="screen menu" id="scr-menu">
+        <button class="mbtn corner" id="menu-settings">设置</button>
         <div class="menu-wrap">
-          <div class="menu-left">
+          <div class="menu-center">
             <div class="menu-kicker">CRYSTAL ROUTE · STAR YEAR 418</div>
             <h1 class="menu-title">晶蚀航线</h1>
-            <div class="menu-tag">驾驶清道舰「拾光者号」，在星域中驾驶、撞击并净化浊晶，把被晶蚀吞没的航道一段段点亮。</div>
-            <div class="menu-progress" id="menu-progress"></div>
-            <div class="menu-best" id="menu-best"></div>
           </div>
-          <div class="menu-right">
-            <button class="mbtn primary" id="menu-start">开始航行<small>从序章启航 · 学会撞碎与环扫光波</small></button>
-            <button class="mbtn" id="menu-continue">继续航行<small id="menu-continue-sub"></small></button>
-            <div class="menu-grid">
+          <div class="menu-actions">
+            <button class="mbtn primary big" id="menu-start">开始航行<small id="menu-start-sub">从序章启航</small></button>
+            <div class="menu-row">
               <button class="mbtn" id="menu-levels">星图</button>
               <button class="mbtn" id="menu-gallery">图鉴</button>
-              <button class="mbtn" id="menu-settings">设置</button>
-              <button class="mbtn" id="menu-about">关于</button>
             </div>
-            <div class="menu-foot">v0.1.0 · 开发者 Dylan Ling</div>
           </div>
         </div>
+        <div class="menu-foot">v0.1.0</div>
       </section>
 
       <section class="screen story" id="scr-story" aria-label="剧情">
@@ -384,8 +402,9 @@ export class Screens {
             <div><div class="panel-kicker">STAR MAP</div><div class="panel-title">星图 · 关卡选择</div></div>
             <button class="btn ghost small" id="levels-back">返回</button>
           </div>
-          <div class="panel-body" id="screen-levels-list"></div>
-          <div class="panel-hint">将场上全部可打碎方块清空即自动结算；完成上一关解锁下一关。详细规则见「图鉴」底部。</div>
+          <div class="starmap-progress" id="starmap-progress"></div>
+          <div class="starmap-scroll"><div class="starmap-track" id="screen-levels-list"><div class="starmap-line"></div></div></div>
+          <div class="panel-hint">点亮所有星星：清空全场可打碎方块即通关；完成上一关解锁下一关。</div>
         </div>
       </section>
 
@@ -434,21 +453,16 @@ export class Screens {
               <button class="btn danger" id="set-clear">清除存档</button>
               <span class="panel-hint" id="set-clear-hint">将重置关卡解锁、最高分与剧情记录</span>
             </div>
+            <div class="set-about">
+              <div class="about-title">晶蚀航线 · CRYSTAL ROUTE</div>
+              <div class="about-line">版本 0.1.0</div>
+              <div class="about-line dim">驾驶「拾光者号」撞碎浊晶，点亮被晶蚀吞没的航道。</div>
+              <div class="about-line dim">© 2026-2027 Dylan Ling</div>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="modal" id="scr-about">
-        <div class="panel about-box">
-          <div class="about-title">晶蚀航线</div>
-          <div class="about-line">版本 0.1.0 · 测试阶段</div>
-          <div class="about-line">开发者 / 版权：Dylan Ling</div>
-          <div class="about-line">© 2026-2027 Dylan Ling</div>
-          <div class="about-line dim">引擎：Three.js · Electron · Capacitor</div>
-          <div class="about-line dim">玩法：驾驶「拾光者号」撞碎浊晶，环扫光波、光刃突进并点亮星谜核；在星潮共鸣中清空全场。</div>
-          <button class="btn primary" id="about-back2" style="margin-top:8px">返回</button>
-        </div>
-      </section>
     `;
   }
 
@@ -461,15 +475,10 @@ export class Screens {
       });
     };
 
-    // 启动页：点击任意处跳过
-    this.launchEl.addEventListener("pointerdown", () => this.skipLaunch());
-
     click("#menu-start", () => this.onStart?.());
-    click("#menu-continue", () => this.onContinue?.());
     click("#menu-levels", () => this.openModal("levels"));
     click("#menu-gallery", () => this.openModal("gallery"));
     click("#menu-settings", () => this.openModal("settings"));
-    click("#menu-about", () => this.openModal("about"));
 
     click("#story-next", () => this.advanceStory());
     click("#story-skip", () => this.skipStory());
@@ -484,7 +493,7 @@ export class Screens {
     });
 
     // 点击弹窗遮罩空白处关闭（触屏与鼠标都适用）
-    for (const el of [this.levelsEl, this.galleryEl, this.settingsEl, this.aboutEl]) {
+    for (const el of [this.levelsEl, this.galleryEl, this.settingsEl]) {
       el.addEventListener("click", (e) => {
         if (e.target !== el) return;
         this.onUiClick?.();
@@ -495,7 +504,6 @@ export class Screens {
     click("#levels-back", () => this.closeModal());
     click("#gallery-back", () => this.closeModal());
     click("#set-close", () => this.closeModal());
-    click("#about-back2", () => this.closeModal());
 
     // 设置控件
     const vol = this.q("#set-volume") as HTMLInputElement;
@@ -547,15 +555,6 @@ export class Screens {
     });
 
     // 启动页：Enter / 空格跳过（Esc 由 handleEscape 处理）
-    window.addEventListener("keydown", (e) => {
-      if (!this.launchOpen) return;
-      if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
-        e.preventDefault();
-        this.onUiClick?.();
-        this.skipLaunch();
-      }
-    });
-
     // 剧情：Enter / 空格推进（只在剧情打开时生效；焦点在按钮上时交给按钮原生激活，避免双触发）
     window.addEventListener("keydown", (e) => {
       if (!this.storyOpen) return;
@@ -590,6 +589,11 @@ export class Screens {
     for (const el of [this.launchEl, this.menuEl, this.storyEl]) {
       el.classList.toggle("open", el === (name ? this.q(`#scr-${name}`) : null));
     }
+    const canvas = document.querySelector("#app canvas") as HTMLElement | null;
+    if (canvas) canvas.style.visibility = name === null ? "visible" : "hidden";
+    document.body.classList.toggle("menu-mode", name === "menu");
+    document.body.classList.toggle("no-canvas", name !== null);
+    history.replaceState(null, "", name ? `#${name}` : "#play");
     this.closeModalDom();
     this.modal = null;
     if (name !== "story") {
@@ -600,7 +604,7 @@ export class Screens {
   }
 
   private closeModalDom(): void {
-    for (const el of [this.levelsEl, this.galleryEl, this.settingsEl, this.aboutEl]) {
+    for (const el of [this.levelsEl, this.galleryEl, this.settingsEl]) {
       el.classList.remove("open");
     }
   }
@@ -618,21 +622,44 @@ export class Screens {
 
   // ---------- 启动页 ----------
   showLaunch(done: () => void): void {
+    this.pendingHash = location.hash.startsWith("#") && location.hash.length > 1 ? location.hash : null;
     this.showScreen("launch");
     this.launchDone = done;
-    this.launchTimer = window.setTimeout(() => this.skipLaunch(), 1400);
+    const logo = this.q("#launch-stage-logo") as HTMLElement;
+    const loading = this.q("#launch-stage-loading") as HTMLElement;
+    logo.hidden = false;
+    loading.hidden = true;
+    window.setTimeout(() => this.startLoadingPhase(), 1600);
   }
 
-  skipLaunch(): void {
-    if (!this.launchEl.classList.contains("open")) return;
-    if (this.launchTimer !== null) {
-      window.clearTimeout(this.launchTimer);
-      this.launchTimer = null;
-    }
-    const cb = this.launchDone;
-    this.launchDone = null;
-    this.launchEl.classList.remove("open");
-    cb?.();
+  /** 阶段一结束：Logo 停留 1.6s 后进入加载页（进度条最少 1.5s，线性到 100% 不卡帧） */
+  private startLoadingPhase(): void {
+    if (!this.launchEl.classList.contains("open") || !this.launchDone) return;
+    const logo = this.q("#launch-stage-logo") as HTMLElement;
+    const loading = this.q("#launch-stage-loading") as HTMLElement;
+    const bar = this.q("#launch-bar-fill") as HTMLElement;
+    const pct = this.q("#launch-pct") as HTMLElement;
+    logo.hidden = true;
+    loading.hidden = false;
+    bar.style.transform = "scaleX(0)";
+    pct.textContent = "0%";
+    const total = 1500;
+    const t0 = performance.now();
+    const step = (now: number): void => {
+      if (!this.launchDone) return;
+      const p = Math.min(1, (now - t0) / total);
+      bar.style.transform = `scaleX(${p.toFixed(4)})`;
+      pct.textContent = `${Math.round(p * 100)}%`;
+      if (p >= 1) {
+        const cb = this.launchDone;
+        this.launchDone = null;
+        this.launchEl.classList.remove("open");
+        cb?.();
+        return;
+      }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   // ---------- 主菜单 ----------
@@ -640,6 +667,10 @@ export class Screens {
     this.menuInfo = info;
     this.showScreen("menu");
     this.renderMenuInfo();
+    // 预览编辑重载后回到原界面：启动时的 hash 指向面板则直接打开
+    const h = (this.pendingHash ?? "").replace("#", "");
+    this.pendingHash = null;
+    if (h === "levels" || h === "gallery" || h === "settings") this.openModal(h);
   }
 
   updateMenuInfo(info: MenuInfo): void {
@@ -650,18 +681,8 @@ export class Screens {
   private renderMenuInfo(): void {
     const info = this.menuInfo;
     if (!info) return;
-    this.q("#menu-progress").innerHTML = `已点亮 <b>${info.clearedCount}</b> / ${info.totalLevels} 段航道`;
-    const bestEl = this.q("#menu-best") as HTMLElement;
-    if (info.bestTotal > 0) {
-      bestEl.textContent = `最高星尘合计 ${info.bestTotal.toLocaleString()}`;
-      bestEl.style.display = "";
-    } else {
-      bestEl.textContent = "";
-      bestEl.style.display = "none";
-    }
-    const cont = this.q("#menu-continue") as HTMLButtonElement;
-    cont.disabled = !info.hasSave;
-    this.q("#menu-continue-sub").textContent = info.hasSave ? `继续 · ${info.resumeName}` : "暂无航行记录";
+    const sub = this.q("#menu-start-sub") as HTMLElement;
+    sub.textContent = info.hasSave ? `继续 · ${info.resumeName}` : "从序章启航";
   }
 
   // ---------- 全屏剧情 ----------
@@ -790,8 +811,9 @@ export class Screens {
     if (name === "settings") this.refreshSettingsUi();
     this.closeModalDom();
     this.modal = name;
-    const el = name === "levels" ? this.levelsEl : name === "gallery" ? this.galleryEl : name === "settings" ? this.settingsEl : this.aboutEl;
+    const el = name === "levels" ? this.levelsEl : name === "gallery" ? this.galleryEl : this.settingsEl;
     el.classList.add("open");
+    history.replaceState(null, "", `#${name}`);
     // 弹窗期间隐藏主菜单文字层（保持 3D 背景可见）
     this.menuEl.classList.remove("open");
   }
@@ -799,6 +821,7 @@ export class Screens {
   closeModal(): void {
     if (!this.modal) return;
     this.modal = null;
+    history.replaceState(null, "", "#menu");
     this.closeModalDom();
     this.clearArmedAt = 0;
     this.q("#set-clear").textContent = "清除存档";
@@ -817,19 +840,32 @@ export class Screens {
   private renderLevels(): void {
     const info = this.menuInfo;
     if (!info) return;
+    const prog = this.q("#starmap-progress") as HTMLElement;
+    prog.innerHTML = `已点亮 <b>${info.clearedCount}</b> / ${info.totalLevels} 段航道`;
     const list = this.q("#screen-levels-list");
+    let lastChap = "";
     list.innerHTML = info.levels
       .map((lv, i) => {
-        const cls = `lv-row${lv.locked ? " locked" : ""}${lv.cleared ? " cleared" : ""}`;
-        const side = lv.locked ? "未解锁" : lv.cleared ? `已点亮 · 最高 ${lv.best}` : lv.best > 0 ? `最高 ${lv.best}` : "待通关";
-        const state = lv.locked ? "锁定" : lv.cleared ? "已点亮" : "可进入";
+        const chap = lv.name.split(/[-·]/)[0].trim();
+        const gap = i > 0 && chap !== lastChap ? " gap" : "";
+        lastChap = chap;
+        const cls = `lv-star${lv.locked ? " locked" : ""}${lv.cleared ? " cleared" : ""}${gap}`;
+        const meta = lv.locked ? "未解锁" : lv.cleared ? `已点亮 · 最高 ${lv.best}` : lv.best > 0 ? `最高 ${lv.best}` : "待通关";
         return `<button class="${cls}" data-idx="${i}" ${lv.locked ? "disabled" : ""}>
-          <span class="lv-main"><span class="lv-name">${lv.name}</span><span class="lv-meta">地图 ${lv.size} · ${state}</span></span>
-          <span class="lv-side">${side}</span>
+          <span class="lv-star-ico"></span>
+          <span class="lv-star-name">${lv.name}</span>
+          <span class="lv-star-meta">${meta}</span>
         </button>`;
       })
       .join("");
-    list.querySelectorAll<HTMLButtonElement>(".lv-row").forEach((btn) => {
+    const firstOpen = info.levels.findIndex((lv) => !lv.locked && !lv.cleared);
+    const nodes = list.querySelectorAll<HTMLButtonElement>(".lv-star");
+    if (firstOpen >= 0) nodes[firstOpen]?.classList.add("current");
+    requestAnimationFrame(() => {
+      const cur = list.querySelector<HTMLButtonElement>(".lv-star.current") ?? nodes[firstOpen] ?? nodes[0];
+      cur?.scrollIntoView({ inline: "center", block: "nearest" });
+    });
+    nodes.forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = Number(btn.dataset.idx);
         if (Number.isNaN(idx) || info.levels[idx]?.locked) return;
@@ -883,8 +919,7 @@ export class Screens {
   /** ESC：依次关闭 启动/剧情/弹窗；没有可关的返回 false */
   handleEscape(): boolean {
     if (this.launchOpen) {
-      this.skipLaunch();
-      return true;
+      return false;
     }
     if (this.storyOpen) {
       this.skipStory();
