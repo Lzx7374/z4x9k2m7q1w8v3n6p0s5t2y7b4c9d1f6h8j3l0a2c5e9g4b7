@@ -27,7 +27,7 @@
       <rect x="588" y="150.0" width="96" height="112.00000000000001" fill="#000" rx="14"/>
     </mask>
   </defs>
-  <g font-family="'CrystalSans','Source Han Sans CN','Noto Sans SC',system-ui,sans-serif" font-weight="900" font-size="200" fill="url(#lg)">
+  <g font-family="'CrystalSans','CrystalSansCN','Source Han Sans CN','Noto Sans SC',system-ui,sans-serif" font-weight="900" font-size="200" fill="url(#lg)">
     <text x="44" y="250" mask="url(#maskJing)">晶</text>
     <text x="266" y="250">蚀</text>
     <text x="488" y="250" mask="url(#maskHang)">航</text>

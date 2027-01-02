@@ -1,25 +1,38 @@
 /* 《晶蚀航线》统一字体 · 简体中文
- * 字体：思源黑体 Adobe 简体中文 行高修正版（Source Han Sans CN）子集 → WOFF2
- * 许可：SIL Open Font License 1.1（见同目录 OFL.txt）
+ * 首选：宙黑体（ZevHeiTC-N，可变字重 200-900）子集 → WOFF2
+ *       已剔除「简体/繁体规范字形不同」的字符（D 集），这些字符会自动回退到下一顺位思源黑体 CN
+ * 回退：思源黑体 Adobe 简体中文 行高修正版（Source Han Sans CN）三档字重 → WOFF2
+ * 许可：两款均为 SIL Open Font License 1.1（见同目录 OFL.txt）
  * 子集范围：GB2312 全字集 + 基本拉丁/拉丁补充/拉丁扩展A/希腊/西里尔 + 常用标点符号 + 项目现用字符
- * 缺字回退：按 --font-game 中的字体顺序逐字回退（后续在这里追加第二、第三种后备字体的 @font-face）
+ * 缺字回退：按 --font-game 中的字体顺序逐字回退（后续在这里追加日韩等后备字体的 @font-face）
  */
+
+/* ① 首选：宙黑体 N（完全拔脚）可变字重 200-900 */
 @font-face {
   font-family: "CrystalSans";
+  src: url("./ZevHeiTC-N.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ② 回退：思源黑体 CN（简体规范字形；宙黑体缺字或简繁字形不同的字用这里） */
+@font-face {
+  font-family: "CrystalSansCN";
   src: url("./SourceHanSansCN-Regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "CrystalSans";
+  font-family: "CrystalSansCN";
   src: url("./SourceHanSansCN-Bold.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "CrystalSans";
+  font-family: "CrystalSansCN";
   src: url("./SourceHanSansCN-Heavy.woff2") format("woff2");
   font-weight: 900;
   font-style: normal;
