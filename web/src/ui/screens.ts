@@ -84,7 +84,7 @@ export class Screens {
       @keyframes launchDrift{from{transform:translate3d(-12px,-8px,0) scale(1)}to{transform:translate3d(12px,10px,0) scale(1.06)}}
       #screens .launch-logo{position:relative;text-align:center;z-index:1}
       #screens .launch-kicker{font-size:12px;letter-spacing:.5em;color:#8fd4ff;opacity:.8;margin-bottom:14px}
-      #screens .launch-title{font-size:clamp(46px,9vw,96px);font-weight:900;letter-spacing:.08em;background:linear-gradient(120deg,#6ee9ff 0%,#ffffff 38%,#ff8be0 72%,#ffe27a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 26px rgba(110,200,255,.35));animation:launchTitle 1.2s ease-out both}
+      #screens .launch-title{font-size:clamp(46px,9vw,96px);font-weight:900;letter-spacing:.08em;background:linear-gradient(120deg,#7fd9ff 0%,#ffffff 38%,#ffe27a 70%,#ffb84d 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 26px rgba(255,178,77,.32));animation:launchTitle 1.2s ease-out both}
       @keyframes launchTitle{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
       #screens .launch-sub{margin-top:10px;font-size:14px;letter-spacing:.32em;color:#b9d3f5;opacity:.8}
       #screens .launch-by{position:absolute;bottom:calc(46px + var(--sa-bottom,0px));left:0;right:0;text-align:center;font-size:12px;letter-spacing:.18em;color:#9db4d4;opacity:.75;z-index:1}
@@ -97,7 +97,7 @@ export class Screens {
       #screens .menu-wrap{width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:calc(26px + var(--sa-top,0px)) calc(46px + var(--sa-right,0px)) calc(26px + var(--sa-bottom,0px)) calc(46px + var(--sa-left,0px));box-sizing:border-box}
       #screens .menu-left{max-width:min(560px,52vw)}
       #screens .menu-kicker{font-size:12px;letter-spacing:.4em;color:#7fd4ff;margin-bottom:8px;opacity:.85}
-      #screens .menu-title{font-size:clamp(40px,6.4vw,82px);font-weight:900;line-height:1.05;letter-spacing:.06em;margin:0;background:linear-gradient(120deg,#6ee9ff 0%,#ffffff 42%,#ff8be0 78%,#ffe27a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px rgba(60,140,255,.22))}
+      #screens .menu-title{font-size:clamp(40px,6.4vw,82px);font-weight:900;line-height:1.05;letter-spacing:.06em;margin:0;background:linear-gradient(120deg,#7fd9ff 0%,#ffffff 40%,#ffe27a 72%,#ffb84d 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px rgba(255,178,77,.25))}
       #screens .menu-tag{margin-top:14px;font-size:15px;line-height:1.6;color:#cfe1f7;opacity:.92}
       #screens .menu-progress{margin-top:20px;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#bfe9ff;background:rgba(10,24,46,.62);border:1px solid rgba(110,220,255,.32);border-radius:999px;padding:7px 14px}
       #screens .menu-progress b{color:#ffe27a}
@@ -193,7 +193,7 @@ export class Screens {
       #screens .gal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
       #screens .gal-card{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}
       #screens .gal-icon{flex:none;width:42px;height:42px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),0 4px 12px rgba(0,0,0,.3)}
-      #screens .gal-icon.star{clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);border-radius:0}
+      #screens .gal-icon.star{clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0% 50%);border-radius:0}
       #screens .gal-name{font-size:14px;font-weight:700;color:#fff}
       #screens .gal-tag{font-size:11px;color:#ffe27a;margin:2px 0 4px}
       #screens .gal-desc{font-size:12px;line-height:1.55;color:#b9cbe2}
@@ -210,7 +210,7 @@ export class Screens {
       #screens .hint-ok{font-size:12px;color:#9ff2c4}
 
       #screens .about-box{text-align:center;align-items:center}
-      #screens .about-title{font-size:26px;font-weight:900;background:linear-gradient(120deg,#6ee9ff,#ff8be0,#ffe27a);-webkit-background-clip:text;background-clip:text;color:transparent}
+      #screens .about-title{font-size:26px;font-weight:900;background:linear-gradient(120deg,#7fd9ff,#ffe27a,#ffb84d);-webkit-background-clip:text;background-clip:text;color:transparent}
       #screens .about-line{font-size:13px;color:#cfe0f3;margin:4px 0}
       #screens .about-line.dim{color:#8fa9c8;font-size:12px}
 
@@ -385,7 +385,7 @@ export class Screens {
             <button class="btn ghost small" id="levels-back">返回</button>
           </div>
           <div class="panel-body" id="screen-levels-list"></div>
-          <div class="panel-hint">每关方块铺满全场，地图随关卡增大；将场上全部可打碎方块清空即自动结算（固核浊晶不可破坏，不计入）；完成上一关后解锁下一关。</div>
+          <div class="panel-hint">将场上全部可打碎方块清空即自动结算；完成上一关解锁下一关。详细规则见「图鉴」底部。</div>
         </div>
       </section>
 
@@ -400,6 +400,7 @@ export class Screens {
             <div class="gal-grid" id="gallery-blocks"></div>
             <div class="panel-hint" style="margin-top:4px">净化增幅（触碰即可拾取，当前关卡有效，可叠 2 级）</div>
             <div class="gal-grid" id="gallery-buffs">${buffCards}</div>
+            <div class="panel-hint" style="margin-top:4px">规则：每关方块铺满全场，地图随关卡增大；将场上全部可打碎方块清空即自动结算（固核浊晶不可破坏，不计入）；完成上一关后解锁下一关。</div>
           </div>
         </div>
       </section>
@@ -442,7 +443,7 @@ export class Screens {
           <div class="about-title">晶蚀航线</div>
           <div class="about-line">版本 0.1.0 · 测试阶段</div>
           <div class="about-line">开发者 / 版权：Dylan Ling</div>
-          <div class="about-line">© 2026 Dylan Ling</div>
+          <div class="about-line">© 2026-2027 Dylan Ling</div>
           <div class="about-line dim">引擎：Three.js · Electron · Capacitor</div>
           <div class="about-line dim">玩法：驾驶「拾光者号」撞碎浊晶，环扫光波、光刃突进并点亮星谜核；在星潮共鸣中清空全场。</div>
           <button class="btn primary" id="about-back2" style="margin-top:8px">返回</button>
@@ -650,7 +651,14 @@ export class Screens {
     const info = this.menuInfo;
     if (!info) return;
     this.q("#menu-progress").innerHTML = `已点亮 <b>${info.clearedCount}</b> / ${info.totalLevels} 段航道`;
-    this.q("#menu-best").textContent = info.bestTotal > 0 ? `最高星尘合计 ${info.bestTotal.toLocaleString()}` : "尚未留下航行记录 —— 从序章启航吧";
+    const bestEl = this.q("#menu-best") as HTMLElement;
+    if (info.bestTotal > 0) {
+      bestEl.textContent = `最高星尘合计 ${info.bestTotal.toLocaleString()}`;
+      bestEl.style.display = "";
+    } else {
+      bestEl.textContent = "";
+      bestEl.style.display = "none";
+    }
     const cont = this.q("#menu-continue") as HTMLButtonElement;
     cont.disabled = !info.hasSave;
     this.q("#menu-continue-sub").textContent = info.hasSave ? `继续 · ${info.resumeName}` : "暂无航行记录";
@@ -813,7 +821,7 @@ export class Screens {
     list.innerHTML = info.levels
       .map((lv, i) => {
         const cls = `lv-row${lv.locked ? " locked" : ""}${lv.cleared ? " cleared" : ""}`;
-        const side = lv.locked ? "未解锁" : lv.cleared ? `已点亮 · 最高 ${lv.best}` : lv.best > 0 ? `最高 ${lv.best}` : "未通关";
+        const side = lv.locked ? "未解锁" : lv.cleared ? `已点亮 · 最高 ${lv.best}` : lv.best > 0 ? `最高 ${lv.best}` : "待通关";
         const state = lv.locked ? "锁定" : lv.cleared ? "已点亮" : "可进入";
         return `<button class="${cls}" data-idx="${i}" ${lv.locked ? "disabled" : ""}>
           <span class="lv-main"><span class="lv-name">${lv.name}</span><span class="lv-meta">地图 ${lv.size} · ${state}</span></span>
