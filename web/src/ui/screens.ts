@@ -87,7 +87,7 @@ export class Screens {
       #screens .btn.ghost{background:rgba(10,18,36,.6)}
       #screens .btn:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.4)}
       #screens .btn.small{min-height:44px;padding:8px 16px;font-size:13px}
-      #screens .icon-x{width:46px;height:46px;min-width:46px;border-radius:50%;border:1px solid rgba(160,210,255,.35);background:rgba(10,20,40,.6);color:#eaf4ff;font-size:25px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;touch-action:manipulation}
+      #screens .icon-x{width:48px;height:48px;min-width:48px;border-radius:50%;border:1px solid rgba(160,210,255,.35);background:rgba(10,20,40,.6);color:#eaf4ff;font-size:24px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;touch-action:manipulation}
       #screens .icon-x:hover{background:rgba(40,70,120,.7)}
       #screens .icon-x:active{transform:scale(.93)}
       #screens button:focus-visible{outline:2px solid #9ff2ff;outline-offset:2px}
@@ -135,7 +135,7 @@ export class Screens {
       #screens .mbtn.big{min-height:92px;font-size:31px;border-radius:24px;letter-spacing:.22em;text-indent:.22em;text-shadow:0 1px 0 rgba(255,255,255,.35)}
       #screens .mbtn.big::after{content:"";position:absolute;top:-40%;left:-60%;width:40%;height:180%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);animation:btnShine 4.2s ease-in-out infinite}
       @keyframes btnShine{0%,55%{left:-60%}85%,100%{left:130%}}
-      #screens .mbtn.corner{position:absolute;top:calc(14px + var(--sa-top,0px));right:calc(16px + var(--sa-right,0px));min-height:46px;padding:8px 20px;font-size:15px;border-radius:14px;align-items:center;justify-content:center}
+      #screens .mbtn.corner{position:absolute;top:calc(14px + var(--sa-top,0px));right:calc(16px + var(--sa-right,0px));min-height:48px;padding:8px 20px;font-size:15px;border-radius:14px;align-items:center;justify-content:center}
       #screens .menu-foot{position:absolute;bottom:calc(8px + var(--sa-bottom,0px));left:0;right:0;text-align:center;font-size:11px;letter-spacing:.14em;color:#7e93b4;opacity:.72}
 
       /* ---------- 07 剧情页（上 2/3 画面 + 下 1/3 文字带） ---------- */
@@ -164,11 +164,11 @@ export class Screens {
       #screens .sp-row{display:flex;flex-direction:column;gap:8px}
       #screens .sp-label{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#cfe0f3}
       #screens .sp-label b{color:#ffe27a;font-weight:700;font-variant-numeric:tabular-nums}
-      #screens .sp-panel input[type=range]{width:100%;accent-color:#ffd166}
+      #screens .sp-panel input[type=range]{width:100%;height:44px;accent-color:#ffd166;cursor:pointer}
       #screens .sp-seg{display:flex;border:1px solid rgba(120,200,255,.35);border-radius:12px;overflow:hidden}
-      #screens .sp-seg button{flex:1;min-height:40px;border:none;background:rgba(10,20,40,.5);color:#cfe2f7;font-size:13px;cursor:pointer;touch-action:manipulation;padding:4px 6px}
+      #screens .sp-seg button{flex:1;min-height:48px;border:none;background:rgba(10,20,40,.5);color:#cfe2f7;font-size:13px;cursor:pointer;touch-action:manipulation;padding:4px 6px}
       #screens .sp-seg button.on{background:linear-gradient(135deg,#2a9df4,#6ee9ff);color:#06101f;font-weight:700}
-      #screens .sp-skip{width:100%;min-height:44px;border-radius:12px;border:1px solid rgba(255,140,160,.35);background:rgba(120,30,48,.3);color:#ffd9e0;font-size:14px;cursor:pointer;touch-action:manipulation;padding:6px 10px}
+      #screens .sp-skip{width:100%;min-height:48px;border-radius:12px;border:1px solid rgba(255,140,160,.35);background:rgba(120,30,48,.3);color:#ffd9e0;font-size:14px;cursor:pointer;touch-action:manipulation;padding:6px 10px}
       #screens .story-band{position:absolute;left:0;right:0;bottom:0;height:33.34%;min-height:170px;box-sizing:border-box;z-index:2;display:flex;justify-content:center;background:rgba(9,11,15,.74);backdrop-filter:blur(8px);border-top:1px solid rgba(255,255,255,.08);pointer-events:none}
       #screens .story-inner{width:min(1080px,100%);padding:14px calc(38px + var(--sa-right,0px)) 12px calc(38px + var(--sa-left,0px));box-sizing:border-box;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
       #screens .story-speaker{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#ffe27a;letter-spacing:.08em}
@@ -216,14 +216,16 @@ export class Screens {
       @keyframes starPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
       #screens .starmap-slider-wrap{display:flex;align-items:center;gap:12px;width:min(760px,86%);margin:8px auto 2px}
       #screens .starmap-slider-deco{width:10px;height:10px;border-radius:50%;background:#ffd166;box-shadow:0 0 10px rgba(255,209,102,.7);flex:none}
-      #screens .starmap-slider{-webkit-appearance:none;appearance:none;flex:1;height:8px;border-radius:999px;outline:none;background:linear-gradient(90deg,rgba(255,233,168,.25),rgba(255,209,102,.5),rgba(255,233,168,.25));box-shadow:inset 0 0 6px rgba(0,0,0,.55),0 0 14px rgba(255,209,102,.18);margin:0}
-      #screens .starmap-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:32px;height:32px;border:none;background:${SLIDER_STAR} center/contain no-repeat;cursor:grab;filter:drop-shadow(0 0 10px rgba(255,209,102,.85))}
-      #screens .starmap-slider::-moz-range-thumb{width:32px;height:32px;border:none;background:${SLIDER_STAR} center/contain no-repeat;cursor:grab}
+      #screens .starmap-slider{-webkit-appearance:none;appearance:none;flex:1;height:44px;border-radius:999px;outline:none;background:transparent;margin:0;cursor:pointer;touch-action:pan-x}
+      #screens .starmap-slider::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:linear-gradient(90deg,rgba(255,233,168,.25),rgba(255,209,102,.5),rgba(255,233,168,.25));box-shadow:inset 0 0 6px rgba(0,0,0,.55),0 0 14px rgba(255,209,102,.18)}
+      #screens .starmap-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:36px;height:36px;margin-top:-13px;border:none;background:${SLIDER_STAR} center/contain no-repeat;cursor:grab;filter:drop-shadow(0 0 10px rgba(255,209,102,.85))}
+      #screens .starmap-slider::-moz-range-track{height:10px;border-radius:999px;background:linear-gradient(90deg,rgba(255,233,168,.25),rgba(255,209,102,.5),rgba(255,233,168,.25));box-shadow:inset 0 0 6px rgba(0,0,0,.55)}
+      #screens .starmap-slider::-moz-range-thumb{width:36px;height:36px;border:none;background:${SLIDER_STAR} center/contain no-repeat;cursor:grab}
 
       /* 05 教程（原图鉴改造：横排分类页签） */
       #screens .tut-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;flex:none}
       #screens .tut-tabs::-webkit-scrollbar{display:none}
-      #screens .tut-tab{flex:none;min-height:42px;padding:6px 16px;border-radius:999px;border:1px solid rgba(130,200,255,.3);background:rgba(12,26,48,.6);color:#cfe0f3;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+      #screens .tut-tab{flex:none;min-height:48px;padding:6px 16px;border-radius:999px;border:1px solid rgba(130,200,255,.3);background:rgba(12,26,48,.6);color:#cfe0f3;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation;white-space:nowrap}
       #screens .tut-tab.on{background:linear-gradient(135deg,#2a9df4,#6ee9ff);color:#06101f;border-color:transparent;font-weight:800}
       #screens .tut-pane{display:none;flex-direction:column;gap:10px}
       #screens .tut-pane.on{display:flex}
@@ -245,9 +247,9 @@ export class Screens {
       #screens .set-name{font-size:15px;font-weight:600}
       #screens .set-desc{font-size:11px;color:#8da8c8;margin-top:2px}
       #screens .set-ctl{display:flex;align-items:center;gap:10px;flex:none}
-      #screens input[type=range]{width:min(220px,36vw);accent-color:#6ee9ff}
+      #screens input[type=range]{width:min(240px,38vw);height:44px;accent-color:#6ee9ff;cursor:pointer}
       #screens .seg{display:flex;border:1px solid rgba(120,200,255,.35);border-radius:12px;overflow:hidden}
-      #screens .seg button{min-height:40px;padding:6px 14px;border:none;background:rgba(10,20,40,.5);color:#cfe2f7;font-size:13px;cursor:pointer;touch-action:manipulation}
+      #screens .seg button{min-height:48px;padding:6px 14px;border:none;background:rgba(10,20,40,.5);color:#cfe2f7;font-size:13px;cursor:pointer;touch-action:manipulation}
       #screens .seg button.on{background:linear-gradient(135deg,#2a9df4,#6ee9ff);color:#06101f;font-weight:700}
       #screens .set-about{margin-top:2px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:4px}
       #screens .set-about[hidden]{display:none!important}
@@ -264,11 +266,11 @@ export class Screens {
         #screens .menu-actions{width:min(360px,44vw);gap:10px}
         #screens .mbtn{min-height:52px;font-size:16px;border-radius:16px}
         #screens .mbtn.big{min-height:72px;font-size:24px}
-        #screens .mbtn.corner{min-height:40px;font-size:13px;padding:6px 14px}
+        #screens .mbtn.corner{min-height:48px;font-size:13px;padding:6px 14px}
         #screens .launch-logo-text{font-size:clamp(52px,14vw,140px)}
         #screens .launch-stage.loading .launch-logo-text{font-size:clamp(36px,9vw,92px)}
         #screens .launch-bar{height:10px;width:min(560px,60vw);bottom:calc(44px + var(--sa-bottom,0px))}
-        #screens .story-play,#screens .story-menu-btn{width:44px;height:44px;top:calc(10px + var(--sa-top,0px))}
+        #screens .story-play,#screens .story-menu-btn{width:48px;height:48px;top:calc(10px + var(--sa-top,0px))}
         #screens .story-play{left:calc(12px + var(--sa-left,0px))}
         #screens .story-menu-btn{right:calc(12px + var(--sa-right,0px))}
         #screens .story-panel{top:calc(62px + var(--sa-top,0px));right:calc(12px + var(--sa-right,0px))}
@@ -278,9 +280,12 @@ export class Screens {
         #screens .story-text{font-size:clamp(12px,1.8vw,15px);line-height:1.62}
         #screens .panel{padding:14px 16px;gap:8px;max-height:92dvh;border-radius:20px}
         #screens .panel-title{font-size:18px}
-        #screens .icon-x{width:42px;height:42px;min-width:42px;font-size:22px}
+        #screens .icon-x{width:48px;height:48px;min-width:48px;font-size:22px}
         #screens #scr-levels .panel{padding:calc(10px + var(--sa-top,0px)) calc(16px + var(--sa-right,0px)) calc(8px + var(--sa-bottom,0px)) calc(16px + var(--sa-left,0px))}
         #screens .starmap-viewport{height:320px}
+        #screens .lv-star.starmap-node{width:118px}
+        #screens .lv-star-name{font-size:12px;max-width:116px}
+        #screens .lv-star-ico{width:56px;height:56px}
         #screens .gal-grid{grid-template-columns:1fr;gap:8px}
         #screens .gal-card{padding:9px 11px;gap:9px}
         #screens .gal-icon{width:34px;height:34px}
@@ -995,8 +1000,10 @@ export class Screens {
 
     const list = this.q("#screen-levels-list");
     const viewport = this.q("#starmap-viewport");
-    const step = 172;
-    const padX = 110;
+    // 按视口宽度自适应间距：窄屏（手机横屏）尽量让 7 颗星一屏排开，不把首尾星星切一半
+    const vw = viewport.clientWidth || window.innerWidth || 1280;
+    const padX = Math.max(64, Math.min(110, Math.round(vw * 0.085)));
+    const step = total > 1 ? Math.max(92, Math.min(172, (vw - padX * 2) / (total - 1))) : 172;
     const nodes = info.levels.map((lv, i) => ({
       lv,
       i,

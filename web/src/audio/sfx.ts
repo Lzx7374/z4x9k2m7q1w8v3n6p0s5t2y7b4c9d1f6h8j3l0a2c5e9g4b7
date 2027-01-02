@@ -23,6 +23,33 @@ export class Sfx {
     this.tone(620, 0.05, "triangle", 0.032, 860);
   }
 
+  /** 结算音：通关=上行和弦；失败（引擎熄火）=下行低音 */
+  settle(cleared: boolean): void {
+    if (cleared) {
+      this.tone(392, 0.28, "triangle", 0.075);
+      this.tone(523.25, 0.32, "triangle", 0.07, undefined, 0.1);
+      this.tone(659.25, 0.4, "triangle", 0.07, undefined, 0.2);
+      this.tone(783.99, 0.6, "sine", 0.06, undefined, 0.32);
+    } else {
+      this.tone(220, 0.42, "sawtooth", 0.06, 110);
+      this.tone(164.81, 0.5, "sine", 0.06, 82.41, 0.12);
+    }
+  }
+
+  /** 星能低于 20% 的低电量提醒（节流，不连续响） */
+  lowEnergy(): void {
+    if (this.throttle("lowEnergy", 1500)) return;
+    this.tone(320, 0.1, "square", 0.022, 240);
+    this.tone(240, 0.12, "square", 0.02, 180, 0.13);
+  }
+
+  /** 净化等级提升 */
+  purifyUp(): void {
+    this.tone(523.25, 0.12, "triangle", 0.055);
+    this.tone(783.99, 0.16, "triangle", 0.05, undefined, 0.07);
+    this.tone(1046.5, 0.2, "sine", 0.045, undefined, 0.14);
+  }
+
   /** 剧情推进 / 翻页音 */
   page(): void {
     if (this.throttle("ui", 60)) return;

@@ -74,6 +74,7 @@ async function boot(): Promise<void> {
   let game = new Game(Math.random, level);
   let paused = false;
   let settledHandled = false;
+  let lastPurifyLevel: number = game.player.purifyLevel;
 
   // 教学状态（仅带 tutorial 的关卡）
   let tutStep = 0;
@@ -208,6 +209,7 @@ async function boot(): Promise<void> {
     hud.setLevelName(level.name);
     renderer.reset(level);
     resonanceSeen = false;
+    lastPurifyLevel = game.player.purifyLevel;
     setupTutorial();
   }
 
@@ -419,6 +421,8 @@ async function boot(): Promise<void> {
     saveProgress(progress);
     screens.updateMenuInfo(buildMenuInfo());
     const show = (): void => {
+      // 结算音与结算面板同步：通关=上行和弦，失败=下行低音
+      sfx.settle(cleared);
       // 下一关按钮仅在清场通关且确有下一关时出现
       hud.showSettle(res, {
         levelName: shortLevelName(level),
@@ -461,6 +465,14 @@ async function boot(): Promise<void> {
       const moveX = kb.moveX !== 0 ? kb.moveX : hud.joyX;
       const moveY = kb.moveY !== 0 ? kb.moveY : hud.joyY;
       game.tick(dt, { moveX, moveY });
+      // 净化等级提升提示音（视觉由 HUD 净化等级/破碎提速体现）
+      if (game.player.purifyLevel > lastPurifyLevel) {
+        lastPurifyLevel = game.player.purifyLevel;
+        sfx.purifyUp();
+      }
+      // 星能低于 20% 的低电量提醒（节流，避免连续响）
+      const energyRatio = game.energy.max > 0 ? game.energy.current / game.energy.max : 0;
+      if (game.phase === "playing" && energyRatio > 0 && energyRatio < 0.2) sfx.lowEnergy();
     }
     if (appState === "playing") {
       const events = game.consumeEvents();

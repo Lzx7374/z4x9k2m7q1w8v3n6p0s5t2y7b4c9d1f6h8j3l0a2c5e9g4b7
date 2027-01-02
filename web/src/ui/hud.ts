@@ -213,7 +213,7 @@ export class Hud {
       #hud .pause-vol{display:flex;flex-direction:column;gap:6px;padding:10px 2px 4px;margin-top:2px;border-top:1px solid rgba(180,210,245,.12)}
       #hud .pause-vol .pv-label{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#b9cbe2}
       #hud .pause-vol .pv-label b{color:#ffe27a;font-variant-numeric:tabular-nums}
-      #hud .pause-vol input[type=range]{width:100%;accent-color:#6ee9ff;height:28px}
+      #hud .pause-vol input[type=range]{width:100%;accent-color:#6ee9ff;height:44px;cursor:pointer}
 
       /* ---------- 结算页（纯黑底 + 中央散开幻彩花纹 + 大号得分） ---------- */
       #hud .settle{position:absolute;inset:0;display:none;justify-content:center;align-items:center;background:#000;pointer-events:auto;z-index:30;overflow:hidden}

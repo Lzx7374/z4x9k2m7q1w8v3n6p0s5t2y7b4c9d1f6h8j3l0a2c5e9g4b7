@@ -502,7 +502,7 @@ export class Renderer {
     this.disposeGroup(this.platformRim);
     this.platformRim = new THREE.Group();
     const base = new THREE.Mesh(
-      new THREE.BoxGeometry(this.fieldW + 60, 16, this.fieldH + 60),
+      new RoundedBoxGeometry(this.fieldW + 60, 16, this.fieldH + 60, 2, 5),
       new THREE.MeshStandardMaterial({ color: 0x14182a, roughness: 0.85, metalness: 0.25 }),
     );
     base.position.y = -8;
@@ -660,25 +660,52 @@ export class Renderer {
 
   private buildShip(): THREE.Group {
     const g = new THREE.Group();
-    const hullMat = new THREE.MeshStandardMaterial({ color: 0x28bfe8, roughness: 0.28, metalness: 0.72, emissive: 0x06384b, emissiveIntensity: 0.35, flatShading: true });
-    const body = new THREE.Mesh(new THREE.ConeGeometry(14, 42, 5, 1), hullMat);
-    body.rotation.x = Math.PI / 2;
+    // 圆润纺锤形船身：全程圆角轮廓（尾→机头沿 +Z），替代原先的尖角五棱锥
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0x28bfe8, roughness: 0.28, metalness: 0.72, emissive: 0x06384b, emissiveIntensity: 0.35 });
+    const profile: THREE.Vector2[] = [];
+    const hullSeg = 20;
+    const halfLen = 21;
+    const maxR = 13;
+    for (let i = 0; i <= hullSeg; i++) {
+      const t = i / hullSeg;
+      const y = -halfLen + t * halfLen * 2;
+      const r = Math.max(0.01, maxR * Math.pow(Math.max(0, Math.sin(Math.PI * t)), 0.62));
+      profile.push(new THREE.Vector2(r, y));
+    }
+    const hullGeo = new THREE.LatheGeometry(profile, 20);
+    hullGeo.rotateX(Math.PI / 2);
+    const body = new THREE.Mesh(hullGeo, hullMat);
     g.add(body);
     const cockpit = new THREE.Mesh(
-      new THREE.SphereGeometry(5.5, 8, 6),
+      new THREE.SphereGeometry(5.5, 16, 12),
       new THREE.MeshStandardMaterial({ color: 0xc8f7ff, emissive: 0x4edfff, emissiveIntensity: 0.7, metalness: 0.55, roughness: 0.18 }),
     );
     cockpit.scale.set(0.8, 0.55, 1.15); cockpit.position.set(0, 7, 2); g.add(cockpit);
-    const finMat = new THREE.MeshStandardMaterial({ color: 0xff6fcf, emissive: 0x621b50, emissiveIntensity: 0.5, metalness: 0.55, roughness: 0.32, flatShading: true });
+    const finMat = new THREE.MeshStandardMaterial({ color: 0xff6fcf, emissive: 0x621b50, emissiveIntensity: 0.5, metalness: 0.55, roughness: 0.32 });
     for (const side of [-1, 1]) {
-      const fin = new THREE.Mesh(new THREE.ConeGeometry(6, 18, 3), finMat);
-      fin.rotation.x = Math.PI / 2; fin.position.set(side * 10, 0, -7); fin.scale.set(0.72, 1, 0.7); g.add(fin);
+      const fin = new THREE.Mesh(new RoundedBoxGeometry(3, 13, 16, 2, 1.4), finMat);
+      fin.position.set(side * 9.5, 0, -8);
+      fin.rotation.z = side * -0.4;
+      g.add(fin);
     }
-    const engine = new THREE.Mesh(new THREE.SphereGeometry(5.5, 8, 6), new THREE.MeshBasicMaterial({ color: 0x9ff5ff }));
+    const engine = new THREE.Mesh(new THREE.SphereGeometry(5.5, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9ff5ff }));
     engine.position.set(0, 0, -19); g.add(engine);
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(11, 1.2, 5, 24), new THREE.MeshBasicMaterial({ color: 0x35d6ff, transparent: true, opacity: 0.62 }));
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(11, 1.2, 8, 28), new THREE.MeshBasicMaterial({ color: 0x35d6ff, transparent: true, opacity: 0.62 }));
     halo.rotation.x = Math.PI / 2; halo.position.y = -5; g.add(halo);
     return g;
+  }
+
+  /** 圆角宝石体（旋转体：上下圆润收尖），用于首领核心、增幅拾取物等需要圆角的立体图案 */
+  private makeGemGeometry(radius: number, stretch = 1.25, radialSegments = 10): THREE.LatheGeometry {
+    const pts: THREE.Vector2[] = [];
+    const n = 16;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const s = Math.max(0, Math.sin(Math.PI * t));
+      const r = radius * Math.pow(s, 0.58);
+      pts.push(new THREE.Vector2(Math.max(0.01, r), (t * 2 - 1) * radius * stretch));
+    }
+    return new THREE.LatheGeometry(pts, radialSegments);
   }
 
   /** 程序化裂纹纹理 */
@@ -911,14 +938,13 @@ export class Renderer {
     if (!this.bossGroup) {
       const g = new THREE.Group();
       const core = new THREE.Mesh(
-        new THREE.OctahedronGeometry(CONFIG.field.cell * 0.56, 0),
+        this.makeGemGeometry(CONFIG.field.cell * 0.62, 1.15, 8),
         new THREE.MeshStandardMaterial({
           color: 0x8b2f6e,
           emissive: 0xff3b8b,
           emissiveIntensity: 0.7,
           roughness: 0.28,
           metalness: 0.5,
-          flatShading: true,
         }),
       );
       this.bossCoreMesh = core;
@@ -967,7 +993,7 @@ export class Renderer {
         const group = new THREE.Group();
         const color = BUFF_COLORS[item.buff];
         const mesh = new THREE.Mesh(
-          new THREE.OctahedronGeometry(cell * 0.22),
+          this.makeGemGeometry(cell * 0.26, 1.35, 8),
           new THREE.MeshStandardMaterial({
             color,
             emissive: color,
