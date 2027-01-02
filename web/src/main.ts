@@ -8,7 +8,7 @@ import { Sfx } from "./audio/sfx";
 import { CONFIG } from "./core/config";
 import { LEVELS, levelSize } from "./core/levels";
 import type { LevelDef } from "./core/levels";
-import { clearProgress, loadProgress, saveProgress } from "./core/progress";
+import { loadProgress, saveProgress } from "./core/progress";
 import type { Progress } from "./core/progress";
 import { STORIES } from "./core/story";
 import { loadSettings, saveSettings } from "./core/settings";
@@ -41,6 +41,17 @@ function maxTier(lv: LevelDef): number {
   return Math.max(...tiers);
 }
 
+/** 关卡简称（去掉「雾蚀航道 · 」前缀） */
+function shortLevelName(lv: LevelDef): string {
+  const parts = lv.name.split("·");
+  return parts.length > 1 ? parts.slice(1).join("·").trim() : lv.name;
+}
+
+/** 星系名：序章 / 第 N 星系 */
+function galaxyNameFor(lv: LevelDef): string {
+  return lv.chapter === 0 ? "序章" : `第 ${lv.chapter} 星系`;
+}
+
 async function boot(): Promise<void> {
   const root = document.getElementById("app");
   if (!root) throw new Error("未找到 #app 挂载点");
@@ -54,7 +65,8 @@ async function boot(): Promise<void> {
   const screens = new Screens(document.body, settings);
   const sfx = new Sfx();
 
-  const levels = LEVELS;
+  // 首发切片：先按 chapter <= 1 过滤为 7 关（序章 + 1-1~1-6）；郑上线 LAUNCH_LEVELS 后切换为读该导出
+  const levels = LEVELS.filter((lv) => lv.chapter <= 1);
   let progress: Progress = loadProgress();
   let appState: AppState = "launch";
   let levelIndex = Math.max(0, Math.min(progress.unlocked, levels.length - 1));
@@ -71,15 +83,22 @@ async function boot(): Promise<void> {
   let resonanceSeen = false;
 
   // ---------- 设置 ----------
+  let lastVolume = settings.volume > 0 ? settings.volume : 0.8;
   function applySettings(): void {
-    sfx.applySettings(settings.volume, settings.muted);
-    hud.setSoundMuted(settings.muted);
-    renderer.setUserSettings(settings.quality, settings.shake);
+    sfx.applySettings(settings.volume, settings.volume <= 0);
+    hud.setVolume(settings.volume);
+    renderer.setUserSettings(settings.quality);
   }
   applySettings();
 
+  /** M 键快捷静音：音量降到 0 / 恢复到上次音量（界面里以音量滑块为准，不再有独立静音开关） */
   function toggleMute(): void {
-    settings.muted = !settings.muted;
+    if (settings.volume > 0) {
+      lastVolume = settings.volume;
+      settings.volume = 0;
+    } else {
+      settings.volume = lastVolume;
+    }
     saveSettings(settings);
     applySettings();
     screens.updateSettings(settings);
@@ -114,20 +133,6 @@ async function boot(): Promise<void> {
       hasSave,
       resumeName: levels[idx].name,
     };
-  }
-
-  function refreshLevelInfos(): void {
-    hud.setLevelInfos(
-      levels.map((lv, i) => {
-        const sz = levelSize(lv);
-        return {
-          name: lv.name,
-          size: `${sz.cols}×${sz.rows}`,
-          locked: i > progress.unlocked,
-          best: progress.best[lv.id] ?? 0,
-        };
-      }),
-    );
   }
 
   /** 按当前设备模式（PC 键鼠 / 触控）选取教学步骤文案 */
@@ -200,18 +205,18 @@ async function boot(): Promise<void> {
     settledHandled = false;
     hud.setPaused(false);
     hud.hideSettle();
-    hud.hideLevels();
     hud.setLevelName(level.name);
     renderer.reset(level);
     resonanceSeen = false;
     setupTutorial();
   }
 
-  /** 进入某关前应播的剧情（已看过则返回 null） */
+  /** 进入某关前应播的剧情（已看过则返回 null）；首发切片只触发 2 张：序章开场 + 1-6 章末收尾 */
   function storyForEnter(index: number): string | null {
     if (index === 0 && STORIES.prologue && !progress.storySeen.prologue) return "prologue";
     const currentLevel = levels[index];
-    if (currentLevel.index === 1 && currentLevel.chapter > 0) {
+    // 各星系开篇（chapterN-start）的数据已备好，首发切片（仅第 1 星系）不触发，留待第 2 星系开放
+    if (currentLevel.index === 1 && currentLevel.chapter > 1) {
       const key = `chapter${currentLevel.chapter}-start`;
       if (STORIES[key] && !progress.storySeen[key]) return key;
     }
@@ -270,7 +275,6 @@ async function boot(): Promise<void> {
     settledHandled = false;
     hud.setPaused(false);
     hud.hideSettle();
-    hud.hideLevels();
     hud.setVisible(false);
     renderer.setMenuMode(true);
     appState = "menu";
@@ -293,25 +297,15 @@ async function boot(): Promise<void> {
   screens.onStart = () => {
     if (appState === "menu") enterFromMenu(0);
   };
-  screens.onContinue = () => {
-    if (appState === "menu") enterFromMenu(Math.min(progress.unlocked, levels.length - 1));
-  };
   screens.onSelectLevel = (idx) => {
     if (appState === "menu" && idx >= 0 && idx < levels.length && idx <= progress.unlocked) enterFromMenu(idx);
   };
   screens.onSettingsChanged = (s) => {
     settings.volume = s.volume;
-    settings.muted = s.muted;
-    settings.shake = s.shake;
     settings.quality = s.quality;
+    if (settings.volume > 0) lastVolume = settings.volume;
     saveSettings(settings);
     applySettings();
-  };
-  screens.onClearProgress = () => {
-    clearProgress();
-    progress = loadProgress();
-    levelIndex = 0;
-    screens.updateMenuInfo(buildMenuInfo());
   };
   screens.onUiClick = () => sfx.click();
 
@@ -329,15 +323,14 @@ async function boot(): Promise<void> {
       continueToLevel(nextIdx);
     }
   };
-  hud.onSelectLevel = (idx) => {
-    if (appState === "playing" && idx >= 0 && idx < levels.length && idx <= progress.unlocked) {
-      paused = false;
-      hud.setPaused(false);
-      continueToLevel(idx);
-    }
-  };
-  hud.onSoundToggle = () => toggleMute();
   hud.onExitToMenu = () => exitToMenu();
+  hud.onVolumeChange = (v) => {
+    settings.volume = v;
+    if (v > 0) lastVolume = v;
+    saveSettings(settings);
+    applySettings();
+    screens.updateSettings(settings);
+  };
   hud.onTouchSweep = () => {
     if (canControl()) game.trySweep();
   };
@@ -417,17 +410,23 @@ async function boot(): Promise<void> {
     const res = game.result;
     const cleared = res.reason === "cleared";
     const prevBest = progress.best[level.id] ?? 0;
+    const newBest = res.score > prevBest && res.score > 0;
     progress.best[level.id] = Math.max(prevBest, res.score);
     const nextIdx = levelIndex + 1;
     const hasNext = nextIdx < levels.length;
     // 仅清场通关解锁下一关；星能耗尽=失败，不解锁
     if (cleared && hasNext && progress.unlocked < nextIdx) progress.unlocked = nextIdx;
     saveProgress(progress);
-    refreshLevelInfos();
     screens.updateMenuInfo(buildMenuInfo());
     const show = (): void => {
       // 下一关按钮仅在清场通关且确有下一关时出现
-      hud.showSettle(res, { levelName: level.name, totalTiers: game.tiers.length, hasNext: cleared && hasNext });
+      hud.showSettle(res, {
+        levelName: shortLevelName(level),
+        galaxyName: galaxyNameFor(level),
+        totalTiers: game.tiers.length,
+        hasNext: cleared && hasNext,
+        newBest,
+      });
     };
     // 章节 Boss 关首次清场通关：先播收尾剧情，再展示结算面板；星能耗尽不播
     const chapterEndStory = `chapter${level.chapter}-end`;
@@ -442,7 +441,6 @@ async function boot(): Promise<void> {
   }
 
   // ---------- 启动流程 ----------
-  refreshLevelInfos();
   setupTutorial();
   renderer.reset(level);
   renderer.setMenuMode(true);

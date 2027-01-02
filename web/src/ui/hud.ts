@@ -2,11 +2,30 @@
 import type { Game } from "../core/game";
 import type { BuffId, FxEvent, GameResult } from "../core/types";
 
+/** 结算页需要的信息（星系名 / 关卡名 / 是否新纪录 / 是否有下一关） */
+export interface SettleInfo {
+  levelName: string;
+  galaxyName: string;
+  totalTiers: number;
+  hasNext: boolean;
+  newBest: boolean;
+}
+
+const STAR4_SVG =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5 C12.7 7 17 11.3 22.5 12 C17 12.7 12.7 17 12 22.5 C11.3 17 7 12.7 1.5 12 C7 11.3 11.3 7 12 1.5 Z' fill='%23ffd166' stroke='%23ffd166' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E\")";
+
+function fmt(n: number): string {
+  return Math.round(n).toLocaleString("en-US");
+}
+
 /**
- * HUD（双模式）：
- * - PC：右下角两个方形技能卡（大号数值）+ 左上/顶部信息，键鼠文案
- * - 触控：左下虚拟摇杆、右下两个圆形技能钮（大号数值+冷却遮罩）、圆形暂停/声音键；
- *         暂停层提供「继续游戏 / 重新开始 / 关于」按钮，不出现 Esc / R / 左键 等键盘文案
+ * 玩法内 HUD（2027-01-02 批注 08/09/10 版本）：
+ * - 左上：目标档位（小）在上、星尘（大）在下；左下：关卡名 + 首领介绍
+ * - 顶部中间：放大的首领血条；右上：圆形暂停键
+ * - 右下：两个圆形技能键（PC 带鼠标左/右键样式提示，触控落在拇指区）；
+ *   按键上方为四角星充能（亮一颗 = 一格），按键四周灰色半径绕圈表示冷却/充能进度，满了常亮
+ * - 暂停页：无标题、无关卡选择，音量滑块 + 继续游戏 / 重新开始 / 退出游戏（背景模糊）
+ * - 结算页：纯黑底 + 中央散开幻彩花纹、关卡与星系名、大号星尘得分、新纪录、竖排主次按钮
  */
 export class Hud {
   private root: HTMLElement;
@@ -17,39 +36,42 @@ export class Hud {
   private buffsEl!: HTMLElement;
   private toastEl!: HTMLElement;
   private settleEl!: HTMLElement;
-  private settleText!: HTMLElement;
-  private restartLabel!: HTMLElement;
+  private settlePlace!: HTMLElement;
+  private settleStatus!: HTMLElement;
+  private settleScore!: HTMLElement;
+  private settleMeta!: HTMLElement;
+  private settleBest!: HTMLElement;
+  private settleNextBtn!: HTMLElement;
+  private settleMenuBtn!: HTMLElement;
   private pauseEl!: HTMLElement;
-  private aboutEl!: HTMLElement;
-  private soundBtn!: HTMLElement;
+  private pauseVol!: HTMLInputElement;
+  private pauseVolVal!: HTMLElement;
   private levelNameEl!: HTMLElement;
+  private bossIntroEl!: HTMLElement;
   private tutorialEl!: HTMLElement;
   private tutStepEl!: HTMLElement;
   private tutTextEl!: HTMLElement;
-  private settleNextBtn!: HTMLElement;
   private bossBarEl!: HTMLElement;
   private bossPipsEl!: HTMLElement;
   private bossWarnEl!: HTMLElement;
   private bossPipsKey = "";
-  private levelsEl!: HTMLElement;
-  private levelsListEl!: HTMLElement;
-  private levelInfos: { name: string; size?: string; locked: boolean; best: number }[] = [];
-
-  // PC 技能卡
-  private sweepCard!: HTMLElement;
-  private dashCard!: HTMLElement;
-  private sweepVal!: HTMLElement;
-  private dashVal!: HTMLElement;
-
-  // 触控技能钮
-  private mSweepBtn!: HTMLElement;
-  private mDashBtn!: HTMLElement;
-  private mSweepVal!: HTMLElement;
-  private mDashVal!: HTMLElement;
-
-  private mode: "pc" | "touch";
+  private tierKey = "";
   private settleShown = false;
   private lastScorePop = 0;
+  private settleRaf: number | null = null;
+
+  // 技能键与充能星
+  private sweepBtn!: HTMLButtonElement;
+  private dashBtn!: HTMLButtonElement;
+  private sweepRing!: HTMLElement;
+  private dashRing!: HTMLElement;
+  private sweepStarsEl!: HTMLElement;
+  private dashStarsEl!: HTMLElement;
+  private sweepStarsKey = "";
+  private dashStarsKey = "";
+
+  private mode: "pc" | "touch";
+  private settled = false;
 
   get isTouch(): boolean {
     return this.mode === "touch";
@@ -60,10 +82,9 @@ export class Hud {
   onTouchSweep: (() => void) | null = null;
   onTouchDash: (() => void) | null = null;
   onTouchPause: (() => void) | null = null;
-  onSoundToggle: (() => void) | null = null;
   onNextLevel: (() => void) | null = null;
-  onSelectLevel: ((index: number) => void) | null = null;
   onExitToMenu: (() => void) | null = null;
+  onVolumeChange: ((v: number) => void) | null = null;
 
   joyX = 0;
   joyY = 0;
@@ -82,261 +103,244 @@ export class Hud {
 
     const style = document.createElement("style");
     style.textContent = `
-      #hud{position:fixed;inset:0;pointer-events:none;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#e6edf3;z-index:10;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+      #hud{position:fixed;inset:0;pointer-events:none;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#e9f2ff;z-index:10;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
       #hud button{font-family:inherit}
       #hud:not(.touch) .touch-only{display:none!important}
       #hud.touch .pc-only{display:none!important}
-
-      #hud .top{position:absolute;top:calc(10px + var(--sa-top,0px));left:0;right:0;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:0 200px;box-sizing:border-box}
-      #hud .top .pill{background:rgba(8,12,24,.62);border:1px solid rgba(120,200,255,.2);border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap}
-      #hud.touch .top{gap:6px;padding:0 126px}
-      #hud.touch .top .pill{font-size:12px;padding:4px 10px}
-      #hud .top .pill.bump{animation:pillBump .16s ease-out}
-      @keyframes pillBump{0%{transform:scale(1)}50%{transform:scale(1.09)}100%{transform:scale(1)}}
-
-      #hud .top-actions{position:absolute;top:calc(8px + var(--sa-top,0px));right:calc(12px + var(--sa-right,0px));display:flex;gap:8px;align-items:center;pointer-events:auto}
-      #hud .iconbtn{min-width:44px;height:44px;padding:0 12px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(8,12,24,.62);border:1px solid rgba(255,255,255,.22);font-size:13px;color:#e6edf3;pointer-events:auto;cursor:pointer;touch-action:manipulation;box-sizing:border-box}
       #hud button:focus-visible{outline:2px solid #9ff2ff;outline-offset:2px}
-      #hud.touch .iconbtn{border-radius:50%;width:48px;height:48px;min-width:48px;padding:0;font-size:12px;background:rgba(8,12,24,.55)}
-      #hud .iconbtn:active{transform:scale(.93)}
-      #hud .iconbtn.muted{opacity:.55;color:#8aa0b8}
-      #hud .iconbtn#pause-btn{border-color:rgba(140,220,255,.48);background:rgba(18,40,74,.72)}
-      #hud.touch .iconbtn#pause-btn{border-color:rgba(255,255,255,.22);background:rgba(8,12,24,.55)}
-      #hud .tutorial{position:absolute;top:calc(130px + var(--sa-top,0px));left:50%;transform:translateX(-50%);max-width:min(600px,84vw);box-sizing:border-box;display:none;align-items:center;justify-content:center;gap:10px;background:rgba(8,16,32,.86);border:1px solid rgba(110,220,255,.55);border-radius:12px;padding:8px 16px;font-size:14px;line-height:1.35;text-align:center;box-shadow:0 0 24px rgba(80,180,255,.22);pointer-events:none}
-      #hud .tutorial b{color:#6ee9ff;font-weight:700;white-space:nowrap}
-      #hud.touch .tutorial{top:calc(112px + var(--sa-top,0px));font-size:13px;padding:7px 12px}
-      #hud .settle .btns{display:flex;gap:10px;justify-content:center;margin-top:16px}
-      #hud .settle .btns button{margin-top:0}
-      #hud .settle button.next{background:linear-gradient(180deg,#f0a92c,#d98016)}
-      #hud .settle button.locked-btn{background:#39465c;color:#9fb2cc;cursor:not-allowed}
-      #hud .levels{position:absolute;inset:0;display:none;justify-content:center;align-items:center;background:rgba(4,7,16,.72);pointer-events:auto;z-index:26}
-      #hud .levels .box{background:#1b2230;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:20px 22px;width:min(460px,88vw);max-height:86vh;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
-      #hud .levels .ptitle{font-size:19px;font-weight:600;text-align:center}
-      #hud .levels .list{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-      #hud .lvl-item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:46px;padding:8px 12px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(110,200,255,.35);background:rgba(47,129,247,.14);color:#e6f2ff;font-size:14px;text-align:left;cursor:pointer;touch-action:manipulation}
-      #hud .lvl-item:active{transform:scale(.985)}
-      #hud .lvl-item.current{border-color:rgba(255,210,120,.75);background:rgba(240,169,44,.16)}
-      #hud .lvl-item.locked{opacity:.45;border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.05);cursor:not-allowed}
-      #hud .lvl-item .lvl-best{font-size:12px;color:#ffd98a;white-space:nowrap}
-      #hud .lvl-item .lvl-size{font-style:normal;font-size:11px;color:#8fd4ff;opacity:.8;margin-left:6px}
-      #hud .lvl-item.locked .lvl-best{color:#9fb2cc}
 
-      #hud .buffs{position:absolute;top:calc(58px + var(--sa-top,0px));left:0;right:0;display:none;justify-content:center;gap:6px;flex-wrap:wrap;font-size:12px;pointer-events:none;padding:0 170px;box-sizing:border-box}
-      #hud .buffs span{background:rgba(90,60,160,.62);border:1px solid rgba(200,170,255,.42);border-radius:999px;padding:3px 10px;white-space:nowrap}
-      #hud.touch .buffs{top:calc(46px + var(--sa-top,0px));font-size:11px;padding:0 150px}
-      #hud.touch .buffs span{padding:2px 8px}
+      /* ---------- 左上：目标档位 + 星尘 ---------- */
+      #hud .hud-tl{position:absolute;top:calc(12px + var(--sa-top,0px));left:calc(16px + var(--sa-left,0px));display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:min(44vw,360px)}
+      #hud .tier{display:flex;align-items:center;gap:6px;font-size:11px;color:#9fb6d2;letter-spacing:.04em}
+      #hud .tier-label{opacity:.85}
+      #hud .tv{font-style:normal;font-variant-numeric:tabular-nums;padding:1px 6px;border-radius:7px;background:rgba(8,14,28,.5);border:1px solid rgba(160,200,240,.16);color:#8296b0}
+      #hud .tv.on{color:#ffe27a;border-color:rgba(255,210,102,.55);background:rgba(80,60,10,.45);box-shadow:0 0 10px rgba(255,210,102,.25)}
+      #hud .scorebox{display:flex;align-items:baseline;gap:7px;padding:4px 12px 5px;border-radius:16px;background:rgba(5,11,24,.56);border:1px solid rgba(170,215,255,.18);backdrop-filter:blur(10px);box-shadow:0 6px 22px rgba(0,0,0,.28)}
+      #hud .score-label{font-size:12px;color:#bcd0e8;letter-spacing:.12em}
+      #hud .score-num{font-size:34px;font-weight:900;line-height:1.05;color:#fff;text-shadow:0 0 18px rgba(110,233,255,.42),0 2px 0 rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
+      #hud.touch .score-num{font-size:28px}
+      #hud .scorebox.bump{animation:scoreBump .16s ease-out}
+      @keyframes scoreBump{0%{transform:scale(1)}50%{transform:scale(1.07)}100%{transform:scale(1)}}
+      #hud .buffs{display:none;flex-wrap:wrap;gap:5px;font-size:11px;max-width:100%}
+      #hud .buffs span{background:rgba(90,60,160,.66);border:1px solid rgba(200,170,255,.42);border-radius:999px;padding:2px 9px;white-space:nowrap;color:#f1e9ff}
 
-      #hud .toast{position:absolute;top:calc(98px + var(--sa-top,0px));left:0;right:0;text-align:center;font-size:16px;font-weight:600;color:#ffe066;text-shadow:0 2px 8px rgba(0,0,0,.85);opacity:0;transition:opacity .2s;pointer-events:none;padding:0 12px}
-      #hud.touch .toast{top:calc(84px + var(--sa-top,0px));font-size:14px}
+      /* ---------- 左下：首领介绍 + 关卡名 ---------- */
+      #hud .hud-bl{position:absolute;left:calc(16px + var(--sa-left,0px));bottom:calc(16px + var(--sa-bottom,0px));display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:min(52vw,420px)}
+      #hud.touch .hud-bl{bottom:calc(58px + var(--sa-bottom,0px));left:calc(160px + var(--sa-left,0px));max-width:min(42vw,360px)}
+      #hud .level-name{font-size:13px;font-weight:700;letter-spacing:.04em;color:#e6f0ff;padding:5px 12px;border-radius:999px;background:rgba(5,11,24,.56);border:1px solid rgba(170,215,255,.18);backdrop-filter:blur(8px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;box-sizing:border-box}
+      #hud .boss-intro{display:none;flex-direction:column;gap:2px;padding:7px 12px;border-radius:14px;background:rgba(30,8,26,.62);border:1px solid rgba(255,140,214,.42);backdrop-filter:blur(8px);font-size:12px;line-height:1.45;color:#ffd7ef}
+      #hud .boss-intro.on{display:flex}
+      #hud .boss-intro b{color:#ff9ad8;font-weight:800;letter-spacing:.06em}
+      #hud .boss-intro span{color:#e7c4dc;font-size:11px}
 
-      /* 章末首领血条与预警横幅（位于顶部信息下方） */
-      #hud .bossbar{position:absolute;top:calc(42px + var(--sa-top,0px));left:50%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:12}
-      #hud .bossbar .bname{font-size:13px;font-weight:700;color:#ffb3d9;letter-spacing:.08em;text-shadow:0 2px 8px rgba(0,0,0,.9)}
-      #hud .bossbar .btrack{display:flex;gap:4px;padding:3px 5px;background:rgba(12,6,20,.72);border:1px solid rgba(255,107,214,.45);border-radius:999px}
-      #hud .bossbar .bpip{width:26px;height:9px;border-radius:5px;background:linear-gradient(90deg,#ff5f9e,#ff9df0);box-shadow:0 0 8px rgba(255,107,214,.55);transition:opacity .2s,background .2s}
-      #hud .bossbar .bpip.empty{background:rgba(255,255,255,.14);box-shadow:none}
-      #hud .bossbar .bwarn{font-size:13px;font-weight:700;color:#fff;background:rgba(220,40,80,.9);border:1px solid rgba(255,210,220,.7);border-radius:8px;padding:2px 12px;opacity:0;transition:opacity .12s;animation:bossWarn .55s ease-in-out infinite alternate}
+      /* ---------- 顶部中间：放大的首领血条 ---------- */
+      #hud .bossbar{position:absolute;top:calc(16px + var(--sa-top,0px));left:50%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:12;width:min(560px,54vw)}
+      #hud.touch .bossbar{width:min(460px,44vw);top:calc(10px + var(--sa-top,0px))}
+      #hud .bossbar .btrack{display:flex;gap:5px;padding:5px 6px;width:100%;box-sizing:border-box;background:rgba(14,6,22,.78);border:1px solid rgba(255,107,214,.55);border-radius:999px;box-shadow:0 0 24px rgba(255,90,180,.25);backdrop-filter:blur(8px)}
+      #hud .bossbar .bpip{flex:1;height:16px;border-radius:8px;background:linear-gradient(90deg,#ff5f9e,#ff9df0);box-shadow:0 0 10px rgba(255,107,214,.6);transition:opacity .2s,background .2s}
+      #hud.touch .bossbar .bpip{height:13px}
+      #hud .bossbar .bpip.empty{background:rgba(255,255,255,.12);box-shadow:none}
+      #hud .bossbar .bwarn{font-size:14px;font-weight:800;color:#fff;background:rgba(220,40,80,.92);border:1px solid rgba(255,210,220,.7);border-radius:10px;padding:3px 14px;opacity:0;transition:opacity .12s;animation:bossWarn .55s ease-in-out infinite alternate}
       #hud .bossbar .bwarn.on{opacity:1}
       @keyframes bossWarn{0%{transform:scale(1)}100%{transform:scale(1.06)}}
-      #hud.touch .bossbar{top:calc(34px + var(--sa-top,0px))}
-      #hud.touch .bossbar .bpip{width:20px;height:8px}
 
-      #hud .bottom{position:absolute;left:0;right:0;bottom:calc(14px + var(--sa-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
-      #hud .ebar{width:min(520px,80vw);height:14px;background:rgba(0,0,0,.55);border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
-      #hud .efill{height:100%;background:#f5c542;transition:width .1s linear}
-      #hud .elabel{font-size:12px;opacity:.88;white-space:nowrap;font-variant-numeric:tabular-nums}
-      #hud.touch .bottom{bottom:calc(18px + var(--sa-bottom,0px))}
-      #hud.touch .ebar{width:min(420px,42vw);height:16px}
+      /* ---------- 右上：圆形暂停键 ---------- */
+      #hud .pause-btn{position:absolute;top:calc(12px + var(--sa-top,0px));right:calc(14px + var(--sa-right,0px));width:48px;height:48px;border-radius:50%;border:1px solid rgba(170,215,255,.32);background:rgba(6,13,28,.62);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;gap:5px;pointer-events:auto;cursor:pointer;touch-action:manipulation;padding:0}
+      #hud.touch .pause-btn{width:54px;height:54px}
+      #hud .pause-btn i{display:block;width:5px;height:17px;border-radius:3px;background:#eaf4ff}
+      #hud .pause-btn:active{transform:scale(.93)}
+
+      /* ---------- 提示条 / 教学横幅 ---------- */
+      #hud .toast{position:absolute;top:calc(86px + var(--sa-top,0px));left:0;right:0;text-align:center;font-size:16px;font-weight:700;color:#ffe066;text-shadow:0 2px 8px rgba(0,0,0,.85);opacity:0;transition:opacity .2s;pointer-events:none;padding:0 12px}
+      #hud.touch .toast{top:calc(74px + var(--sa-top,0px));font-size:14px}
+      #hud .tutorial{position:absolute;top:calc(70px + var(--sa-top,0px));left:50%;transform:translateX(-50%);max-width:min(580px,80vw);box-sizing:border-box;display:none;align-items:center;justify-content:center;gap:10px;background:rgba(6,13,28,.82);border:1px solid rgba(120,215,255,.42);border-radius:999px;padding:8px 18px;font-size:14px;line-height:1.35;text-align:center;box-shadow:0 8px 26px rgba(0,0,0,.28);backdrop-filter:blur(8px);pointer-events:none}
+      #hud .tutorial b{color:#6ee9ff;font-weight:800;white-space:nowrap}
+      #hud.touch .tutorial{top:calc(72px + var(--sa-top,0px));font-size:12px;padding:7px 14px;border-radius:16px;max-width:min(520px,66vw)}
+
+      /* ---------- 星能条 ---------- */
+      #hud .bottom{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + var(--sa-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:4px;width:min(340px,36vw);pointer-events:none}
+      #hud.touch .bottom{bottom:calc(14px + var(--sa-bottom,0px));width:min(230px,28vw)}
+      #hud .ebar{width:100%;height:9px;background:rgba(3,8,18,.55);border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.14)}
+      #hud .efill{height:100%;border-radius:999px;background:#f5c542;transition:width .1s linear}
+      #hud .elabel{font-size:11px;opacity:.88;white-space:nowrap;font-variant-numeric:tabular-nums;color:#dfe9f7}
       #hud.resonance .ebar{box-shadow:0 0 20px rgba(255,180,255,.6),0 0 6px rgba(110,233,255,.6);border-color:rgba(255,220,150,.75)}
-      #hud.resonance .elabel{color:#ffe9a8;font-weight:600}
+      #hud.resonance .elabel{color:#ffe9a8;font-weight:700}
       #hud.low .efill{background:#ff5f73!important;animation:lowPulse .7s ease-in-out infinite alternate}
-      #hud.low .elabel{color:#ff8b9a;font-weight:600}
+      #hud.low .elabel{color:#ff8b9a;font-weight:700}
       @keyframes lowPulse{from{opacity:.55}to{opacity:1}}
 
-      /* PC 方形技能卡：大号数值 */
-      #hud .skills{position:absolute;right:18px;bottom:18px;display:flex;gap:10px;pointer-events:none}
-      #hud .skill{min-width:124px;min-height:70px;box-sizing:border-box;background:rgba(8,12,24,.68);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:8px 14px;text-align:left}
-      #hud .sk-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:#cfe0f5}
-      #hud .sk-key{font-size:11px;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,.12);color:#9fb2cc}
-      #hud .sk-val{font-size:28px;font-weight:700;line-height:1.15;color:#ffe27a;font-variant-numeric:tabular-nums;white-space:nowrap}
-      #hud .skill.ready{border-color:rgba(110,233,255,.55);box-shadow:0 0 14px rgba(110,233,255,.15)}
-      #hud .skill.cooling .sk-val{color:#a7b6cc}
-      #hud .skill.over .sk-val{background:linear-gradient(90deg,#6ee9ff,#ff8be0,#ffe27a);-webkit-background-clip:text;background-clip:text;color:transparent}
-      #hud .skill.pop{animation:skillPop .18s ease-out}
-      #hud .skill.deny{animation:skillDeny .26s linear}
-      @keyframes skillPop{0%{transform:scale(1)}45%{transform:scale(.92)}100%{transform:scale(1)}}
+      /* ---------- 右下：圆形技能键 + 四角星充能 + 环形冷却 ---------- */
+      #hud .skills{position:absolute;right:calc(18px + var(--sa-right,0px));bottom:calc(18px + var(--sa-bottom,0px));display:flex;align-items:flex-end;gap:16px;pointer-events:none}
+      #hud.touch .skills{right:calc(20px + var(--sa-right,0px));bottom:calc(22px + var(--sa-bottom,0px));gap:22px}
+      #hud .skill-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+      #hud .charges{display:flex;gap:5px;height:18px;align-items:center;justify-content:center}
+      #hud .cstar{width:17px;height:17px;background:${STAR4_SVG} center/contain no-repeat;opacity:.28;filter:grayscale(1) brightness(.9);transition:opacity .15s,filter .15s,transform .15s}
+      #hud .cstar.on{opacity:1;filter:grayscale(0) drop-shadow(0 0 7px rgba(255,209,102,.9));transform:scale(1.08)}
+      #hud .sk-dial{position:relative;width:88px;height:88px}
+      #hud.touch .sk-dial{width:96px;height:96px}
+      #hud .sk-ring{position:absolute;inset:-7px;border-radius:50%;pointer-events:none;background:conic-gradient(from -90deg, rgba(196,208,226,.82) calc(var(--remain,0) * 1%), rgba(196,208,226,0) 0);-webkit-mask:radial-gradient(closest-side, transparent 78%, #000 79.5%);mask:radial-gradient(closest-side, transparent 78%, #000 79.5%);transition:opacity .15s}
+      #hud .sk-ring.ready{background:conic-gradient(from -90deg,#ffe27a 0deg,#ffd166 180deg,#ffe27a 360deg);-webkit-mask:radial-gradient(closest-side, transparent 76%, #000 77.5%);mask:radial-gradient(closest-side, transparent 76%, #000 77.5%);filter:drop-shadow(0 0 8px rgba(255,209,102,.75))}
+      #hud .sk-ring.over{background:conic-gradient(from -90deg,#6ee9ff,#ff8be0,#ffe27a,#6ee9ff);filter:drop-shadow(0 0 10px rgba(255,139,224,.75))}
+      #hud .sk-btn{position:relative;width:100%;height:100%;border-radius:50%;box-sizing:border-box;border:2px solid rgba(150,205,255,.42);background:radial-gradient(circle at 34% 28%,rgba(56,92,148,.78),rgba(8,15,30,.86));color:#eaf4ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px;pointer-events:auto;cursor:pointer;touch-action:none;box-shadow:inset 0 2px 0 rgba(255,255,255,.16),0 8px 22px rgba(0,0,0,.35);transition:transform .08s ease,border-color .15s ease,box-shadow .15s ease}
+      #hud .sk-btn:active{transform:scale(.94)}
+      #hud .sk-btn .sk-name{font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1.15;text-align:center}
+      #hud.touch .sk-btn .sk-name{font-size:13px}
+      #hud .sk-btn .sk-sub{display:flex;align-items:center;gap:4px;font-size:10px;color:#9fb6d2}
+      #hud .sk-btn .mouse{width:11px;height:15px;display:block}
+      #hud .sk-btn .mouse rect{fill:none;stroke:currentColor;stroke-width:2}
+      #hud .sk-btn .mouse .on{fill:currentColor;stroke:none}
+      #hud .sk-btn.ready{border-color:rgba(255,209,102,.75);box-shadow:inset 0 2px 0 rgba(255,255,255,.2),0 0 18px rgba(255,209,102,.28)}
+      #hud .sk-btn.over{border-color:rgba(255,139,224,.85);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 0 20px rgba(255,139,224,.42)}
+      #hud .sk-btn.cooling{border-color:rgba(140,160,190,.35)}
+      #hud .sk-btn.cooling .sk-name{color:#b9c8dc}
+      #hud .sk-btn.pop{animation:skillPop .18s ease-out}
+      #hud .sk-btn.deny{animation:skillDeny .26s linear}
+      @keyframes skillPop{0%{transform:scale(1)}45%{transform:scale(.9)}100%{transform:scale(1)}}
       @keyframes skillDeny{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 
-      /* 触控：摇杆与圆形技能钮 */
-      #hud .joystick{position:absolute;left:calc(44px + var(--sa-left,0px));bottom:calc(38px + var(--sa-bottom,0px));width:140px;height:140px;border-radius:50%;background:rgba(120,200,255,.08);border:2px solid rgba(140,220,255,.3);display:block;pointer-events:none;touch-action:none;box-sizing:border-box}
-      #hud .joystick.active{border-color:rgba(140,230,255,.72);background:rgba(120,200,255,.15);box-shadow:0 0 26px rgba(110,220,255,.28)}
-      #hud .joystick .stick{position:absolute;left:50%;top:50%;width:58px;height:58px;border-radius:50%;background:rgba(120,200,255,.75);border:2px solid rgba(255,255,255,.55);transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 16px rgba(110,220,255,.35)}
-      #hud .mSkills{position:absolute;right:calc(18px + var(--sa-right,0px));bottom:calc(24px + var(--sa-bottom,0px));display:flex;gap:18px;align-items:flex-end}
-      #hud .mskill{position:relative;width:100px;height:100px;box-sizing:border-box;border-radius:50%;background:rgba(8,14,28,.66);border:2px solid rgba(120,200,255,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;overflow:hidden;box-shadow:0 0 18px rgba(80,180,255,.16)}
-      #hud .mskill::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(2,5,12,.72) calc(var(--p,0)*1%), transparent 0);pointer-events:none}
-      #hud .mskill .mlabel{position:relative;font-size:17px;font-weight:600;letter-spacing:1px}
-      #hud .mskill em{position:relative;font-style:normal;font-size:22px;font-weight:700;color:#ffe27a;margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.15}
-      #hud .mskill.cooling em{color:#a7b6cc}
-      #hud .mskill.empty em{color:#ff7b93}
-      #hud .mskill.over em{background:linear-gradient(90deg,#6ee9ff,#ff8be0,#ffe27a);-webkit-background-clip:text;background-clip:text;color:transparent}
-      #hud .mskill:active{transform:scale(.94)}
-      #hud .mskill.pop{animation:skillPop .18s ease-out}
-      #hud .mskill.deny{animation:skillDeny .26s linear}
+      /* ---------- 虚拟摇杆（触控，左半屏浮动） ---------- */
+      #hud .joystick{position:absolute;left:calc(28px + var(--sa-left,0px));bottom:calc(30px + var(--sa-bottom,0px));width:118px;height:118px;border-radius:50%;background:rgba(120,200,255,.08);border:1.5px solid rgba(150,220,255,.26);display:block;pointer-events:none;touch-action:none;box-sizing:border-box}
+      #hud .joystick.active{border-color:rgba(150,230,255,.75);background:rgba(120,200,255,.16);box-shadow:0 0 26px rgba(110,220,255,.3)}
+      #hud .joystick .stick{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:rgba(120,200,255,.6);border:1.5px solid rgba(255,255,255,.55);transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 14px rgba(110,220,255,.35)}
 
-      /* 暂停 / 结算 / 关于 */
-      #hud .pause{position:absolute;inset:0;display:none;justify-content:center;align-items:center;background:rgba(4,7,16,.62);pointer-events:auto;z-index:20}
-      #hud .pause .box{background:#1b2230;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:22px 30px;text-align:center;min-width:min(260px,84vw);max-height:92dvh;overflow-y:auto;box-sizing:border-box;touch-action:pan-y;pointer-events:auto}
-      #hud .ptitle{font-size:21px;font-weight:600;margin-bottom:6px}
-      #hud .pause-hint{font-size:13px;opacity:.75;margin-bottom:6px}
-      #hud .pbtn{display:flex;width:100%;min-height:46px;margin-top:10px;align-items:center;justify-content:center;background:rgba(47,129,247,.16);border:1px solid rgba(110,200,255,.45);border-radius:10px;color:#e6f2ff;font-size:16px;cursor:pointer;pointer-events:auto;touch-action:manipulation}
-      #hud .pbtn.primary{background:linear-gradient(180deg,#2f81f7,#2567d8);border-color:rgba(150,210,255,.6);font-weight:600}
+      /* ---------- 暂停页（无标题 / 无关卡选择 / 音量滑块 / 退出游戏 / 模糊背景） ---------- */
+      #hud .pause{position:absolute;inset:0;display:none;justify-content:center;align-items:center;background:rgba(3,7,15,.5);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:auto;z-index:20}
+      #hud .pause .box{width:min(360px,88vw);box-sizing:border-box;padding:22px 24px;border-radius:22px;background:linear-gradient(160deg,rgba(19,32,56,.96),rgba(8,14,27,.97));border:1px solid rgba(170,215,255,.22);box-shadow:0 24px 90px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:9px}
+      #hud .pbtn{display:flex;width:100%;min-height:48px;align-items:center;justify-content:center;background:rgba(255,255,255,.05);border:1px solid rgba(150,200,245,.18);border-radius:14px;color:#e6f2ff;font-size:15px;cursor:pointer;pointer-events:auto;touch-action:manipulation;transition:transform .08s ease,background .15s ease}
       #hud .pbtn:active{transform:scale(.97)}
+      #hud .pbtn.primary{background:linear-gradient(135deg,#2a9df4,#6ee9ff);border:none;color:#06101f;font-weight:800;min-height:52px;font-size:16px;box-shadow:0 8px 24px rgba(80,180,255,.3)}
+      #hud .pbtn.danger{color:#ffd9e0;border-color:rgba(255,140,160,.32);background:rgba(120,30,48,.24)}
+      #hud .pause-vol{display:flex;flex-direction:column;gap:6px;padding:10px 2px 4px;margin-top:2px;border-top:1px solid rgba(180,210,245,.12)}
+      #hud .pause-vol .pv-label{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#b9cbe2}
+      #hud .pause-vol .pv-label b{color:#ffe27a;font-variant-numeric:tabular-nums}
+      #hud .pause-vol input[type=range]{width:100%;accent-color:#6ee9ff;height:28px}
 
-      #hud .settle{position:absolute;inset:0;display:none;justify-content:center;align-items:center;background:rgba(4,7,16,.66);pointer-events:auto;z-index:20}
-      #hud .settle .box{background:#1b2230;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:26px 34px;text-align:center;min-width:min(320px,84vw);max-height:92dvh;overflow-y:auto;box-sizing:border-box;touch-action:pan-y}
-      #hud .settle .title{font-size:22px;font-weight:600;margin-bottom:12px}
-      #hud .settle .line{font-size:14px;margin:6px 0;opacity:.92}
-      #hud .settle button{margin-top:16px;pointer-events:auto;background:linear-gradient(180deg,#2f81f7,#2567d8);border:none;border-radius:10px;color:#fff;padding:11px 26px;font-size:16px;cursor:pointer;min-height:46px}
-      #hud .settle button:active{transform:scale(.97)}
+      /* ---------- 结算页（纯黑底 + 中央散开幻彩花纹 + 大号得分） ---------- */
+      #hud .settle{position:absolute;inset:0;display:none;justify-content:center;align-items:center;background:#000;pointer-events:auto;z-index:30;overflow:hidden}
+      #hud .settle-pattern{position:absolute;left:50%;top:50%;width:min(120vmin,940px);height:min(120vmin,940px);transform:translate(-50%,-50%);pointer-events:none;opacity:.9;background:
+        radial-gradient(circle at 50% 50%,rgba(255,255,255,.92) 0%,rgba(110,233,255,.6) 3%,rgba(110,233,255,0) 18%),
+        conic-gradient(from 0deg at 50% 50%,rgba(110,233,255,.55),rgba(90,120,255,.32) 12%,rgba(255,139,224,.5) 24%,rgba(255,226,122,.42) 36%,rgba(110,233,255,.55) 48%,rgba(160,110,255,.42) 60%,rgba(255,139,224,.5) 72%,rgba(255,226,122,.4) 84%,rgba(110,233,255,.55) 100%);
+        -webkit-mask:radial-gradient(circle at 50% 50%,#000 0%,rgba(0,0,0,.92) 16%,rgba(0,0,0,.5) 34%,rgba(0,0,0,.16) 52%,transparent 68%);
+        mask:radial-gradient(circle at 50% 50%,#000 0%,rgba(0,0,0,.92) 16%,rgba(0,0,0,.5) 34%,rgba(0,0,0,.16) 52%,transparent 68%);
+        filter:blur(7px) saturate(1.35);animation:patternSpin 46s linear infinite}
+      @keyframes patternSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+      #hud .settle::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 36%,rgba(0,0,0,.55) 86%,#000 100%)}
+      #hud .settle .box{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;width:min(520px,88vw);max-height:92dvh;overflow-y:auto;box-sizing:border-box;padding:8px 12px;touch-action:pan-y}
+      #hud .st-place{font-size:13px;letter-spacing:.14em;color:#9fd8ff;text-transform:none}
+      #hud .st-status{font-size:12px;letter-spacing:.24em;color:#7d93b2;margin-top:6px}
+      #hud .st-score-wrap{position:relative;margin-top:10px;display:flex;flex-direction:column;align-items:center}
+      #hud .st-score-label{font-size:13px;letter-spacing:.34em;color:#ffe27a;text-indent:.34em}
+      #hud .st-score{font-size:clamp(64px,11vw,116px);font-weight:900;line-height:1.02;letter-spacing:.01em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#ffffff 0%,#ffe9a8 42%,#ffc94d 78%,#ff9f2e 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 26px rgba(255,201,77,.5)) drop-shadow(0 10px 30px rgba(0,0,0,.65))}
+      #hud .st-best{position:absolute;top:-8px;left:calc(100% - 8px);transform:rotate(8deg);white-space:nowrap;font-size:12px;font-weight:800;letter-spacing:.14em;color:#2a1400;background:linear-gradient(135deg,#fff3c4,#ffd166 55%,#ffb02e);padding:5px 14px;border-radius:999px;box-shadow:0 0 18px rgba(255,209,102,.7);display:none}
+      #hud .st-best.on{display:inline-block;animation:bestIn .5s cubic-bezier(.2,1.5,.4,1) both}
+      @keyframes bestIn{from{opacity:0;transform:rotate(8deg) scale(.5)}to{opacity:1;transform:rotate(8deg) scale(1)}}
+      #hud .st-meta{margin-top:8px;font-size:13px;color:#b9c9dd;letter-spacing:.04em}
+      #hud .st-meta b{color:#ffe27a;font-weight:700}
+      #hud .st-btns{margin-top:26px;display:flex;flex-direction:column;gap:10px;width:min(300px,76vw)}
+      #hud .st-btn{width:100%;min-height:52px;border-radius:16px;font-size:16px;font-weight:700;letter-spacing:.06em;cursor:pointer;pointer-events:auto;touch-action:manipulation;border:1px solid rgba(160,210,255,.24);background:rgba(16,28,50,.72);color:#dbe9fa;transition:transform .08s ease,filter .15s ease}
+      #hud .st-btn:active{transform:scale(.97)}
+      #hud .st-btn.primary{border:none;background:linear-gradient(135deg,#2a9df4,#6ee9ff 55%,#ff8be0);color:#06101f;font-weight:900;font-size:17px;box-shadow:0 10px 30px rgba(80,180,255,.36)}
+      #hud .st-btn.primary:hover{filter:brightness(1.06)}
+      #hud .st-btn[hidden]{display:none!important}
 
-      #hud .about{position:absolute;inset:0;display:none;justify-content:center;align-items:center;background:rgba(4,7,16,.68);pointer-events:auto;z-index:30}
-      #hud .about .box{background:#1b2230;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:24px 32px;text-align:center;min-width:min(280px,84vw);max-height:92dvh;overflow-y:auto;box-sizing:border-box;touch-action:pan-y}
-      #hud .about .title{font-size:20px;font-weight:600;margin-bottom:10px}
-      #hud .about .line{font-size:13px;margin:5px 0;opacity:.9}
-      #hud .about button{margin-top:14px;background:linear-gradient(180deg,#2f81f7,#2567d8);border:none;border-radius:10px;color:#fff;padding:10px 24px;font-size:15px;min-height:44px;cursor:pointer;touch-action:manipulation}
-
-      /* 矮屏（手机横屏）压缩暂停/结算/关于面板，避免按钮溢出屏幕 */
+      /* 矮屏（手机横屏）压缩 */
       @media (max-height: 520px){
-        #hud .pause .box{padding:12px 20px}
-        #hud .pause .ptitle{font-size:17px;margin-bottom:2px}
-        #hud .pause-hint{font-size:11px;margin-bottom:2px}
-        #hud .pbtn{min-height:40px;margin-top:6px;font-size:14px}
-        #hud .settle .box{padding:14px 20px}
-        #hud .settle .title{font-size:18px;margin-bottom:6px}
-        #hud .settle .line{font-size:12px;margin:3px 0}
-        #hud .settle button{padding:8px 16px;min-height:40px;margin-top:10px;font-size:14px}
-        #hud .about .box{padding:14px 20px}
-        #hud .about .title{font-size:17px;margin-bottom:6px}
-        #hud .about .line{font-size:12px;margin:3px 0}
-        #hud .about button{padding:8px 18px;min-height:40px;font-size:14px;margin-top:8px}
+        #hud.touch .sk-dial{width:82px;height:82px}
+        #hud .sk-ring{inset:-5px}
+        #hud .charges{height:15px}
+        #hud .cstar{width:14px;height:14px}
+        #hud.touch .hud-bl{left:calc(128px + var(--sa-left,0px));bottom:calc(50px + var(--sa-bottom,0px));max-width:min(40vw,320px)}
+        #hud.touch .level-name{font-size:11px;padding:3px 9px}
+        #hud.touch .boss-intro{font-size:11px;padding:5px 9px;gap:1px}
+        #hud.touch .boss-intro span{font-size:10px}
+        #hud .pause .box{padding:14px 18px;gap:7px}
+        #hud .pbtn{min-height:42px;font-size:14px}
+        #hud .pbtn.primary{min-height:46px;font-size:15px}
+        #hud .settle .box{padding:4px 8px}
+        #hud .st-btns{margin-top:14px}
+        #hud .st-btn{min-height:44px;font-size:14px}
+        #hud .st-btn.primary{min-height:46px;font-size:15px}
+        #hud .st-score{font-size:clamp(52px,16vh,84px)}
       }
+      @media(prefers-reduced-motion:reduce){#hud .settle-pattern{animation:none}#hud .bossbar .bwarn{animation:none}}
 
       #hud .pickup-fly{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);font-size:16px;font-weight:700;color:#c9b6ff;text-shadow:0 2px 10px rgba(0,0,0,.8);pointer-events:none;animation:pickupFly .8s ease-out forwards;white-space:nowrap}
       @keyframes pickupFly{0%{opacity:0;transform:translate(-50%,18px) scale(.8)}20%{opacity:1;transform:translate(-50%,0) scale(1.05)}100%{opacity:0;transform:translate(-50%,-80px) scale(1)}}
-
-      /* 统一运行 HUD：保留航段与得分、两个同款操作入口和暂停。 */
-      #hud .top{top:calc(14px + var(--sa-top,0px));left:calc(14px + var(--sa-left,0px));right:auto;justify-content:flex-start;gap:7px;flex-wrap:nowrap;padding:0}
-      #hud .top .pill{padding:7px 11px;border-radius:10px;background:rgba(5,12,25,.56);border-color:rgba(185,220,255,.14);backdrop-filter:blur(8px);font-size:12px}
-      #hud .top #tier{display:block;max-width:min(30vw,220px);overflow:hidden;text-overflow:ellipsis}
-      #hud .top-actions{top:calc(12px + var(--sa-top,0px));right:calc(14px + var(--sa-right,0px))}
-      #hud .top-actions #sound-btn,#hud .top-actions #about-btn{display:none!important}
-      #hud .iconbtn#pause-btn,#hud.touch .iconbtn#pause-btn{width:42px;height:42px;min-width:42px;border-radius:13px;padding:0;background:rgba(5,12,25,.58);border:1px solid rgba(185,220,255,.24);backdrop-filter:blur(8px);font-size:0}
-      #hud .iconbtn#pause-btn::before{content:'Ⅱ';font-size:20px;color:#e7f3ff}
-      #hud .skills{right:calc(16px + var(--sa-right,0px));bottom:calc(18px + var(--sa-bottom,0px));display:flex;gap:8px;pointer-events:auto}
-      #hud .skill{width:76px;min-width:76px;min-height:62px;padding:7px 8px;text-align:center;border-radius:15px;background:rgba(5,12,25,.66);border-color:rgba(185,220,255,.2);backdrop-filter:blur(8px);color:#eef5ff;cursor:pointer;pointer-events:auto}
-      #hud .sk-head{justify-content:center;font-size:12px}
-      #hud .sk-key{display:block;margin-top:3px;padding:0;background:none;color:#91a9c4;font-size:10px}
-      #hud .sk-val{font-size:17px;line-height:1.15;margin-top:2px}
-      #hud .skill.ready{border-color:rgba(110,233,255,.36);box-shadow:none}
-      #hud.touch .skills{right:calc(12px + var(--sa-right,0px));bottom:calc(14px + var(--sa-bottom,0px));gap:6px}
-      #hud.touch .skill{width:68px;min-width:68px;min-height:58px;border-radius:14px}
-      #hud.touch .sk-head{font-size:11px}
-      #hud.touch .sk-key{font-size:9px}
-      #hud .joystick{left:calc(22px + var(--sa-left,0px));bottom:calc(22px + var(--sa-bottom,0px));width:108px;height:108px;border:1px solid rgba(170,215,255,.2);background:rgba(8,18,35,.16)}
-      #hud .joystick .stick{width:44px;height:44px;background:rgba(115,185,235,.35);border:1px solid rgba(220,240,255,.4);box-shadow:none}
-      #hud .bottom{left:50%;right:auto;transform:translateX(-50%);bottom:calc(16px + var(--sa-bottom,0px));width:min(310px,34vw);gap:4px}
-      #hud .ebar{width:100%;height:7px;border-color:rgba(255,255,255,.14);background:rgba(3,8,18,.42)}
-      #hud .elabel{font-size:10px;color:rgba(230,240,255,.76)}
-      #hud.touch .bottom{bottom:calc(13px + var(--sa-bottom,0px));width:min(220px,28vw)}
-      #hud.touch .ebar{width:100%;height:6px}
-      #hud .tutorial{top:calc(68px + var(--sa-top,0px));padding:8px 13px;border-radius:10px;background:rgba(5,12,25,.78);border-color:rgba(155,220,255,.28);box-shadow:0 8px 26px rgba(0,0,0,.18);backdrop-filter:blur(8px);font-size:13px}
-      #hud.touch .tutorial{top:calc(62px + var(--sa-top,0px));font-size:12px}
-      #hud .pause{background:rgba(3,7,15,.52);backdrop-filter:blur(5px)}
-      #hud .pause .box{width:min(350px,88vw);padding:22px 24px;border-radius:18px;background:linear-gradient(160deg,rgba(17,29,50,.97),rgba(8,14,27,.98));border-color:rgba(170,215,255,.2);box-shadow:0 24px 90px rgba(0,0,0,.4)}
-      #hud .pause .ptitle{margin-bottom:4px;font-size:19px;letter-spacing:.02em}
-      #hud .pause-hint{margin-bottom:12px;color:#a8bad0}
-      #hud .pbtn{min-height:44px;margin-top:7px;border-color:rgba(150,200,245,.15);background:rgba(255,255,255,.045);font-size:14px}
-      #hud .pbtn.primary{background:rgba(69,155,224,.2);border-color:rgba(110,205,255,.38)}
-      #hud .pause-audio{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:10px 12px;border-top:1px solid rgba(180,210,245,.12);color:#aebfd3;font-size:12px}
-      #hud .pause-audio button{min-width:78px;min-height:34px;border:1px solid rgba(150,200,245,.2);border-radius:9px;background:rgba(255,255,255,.05);color:#e8f2ff;font:inherit;cursor:pointer}
-      @media(max-width:700px){#hud .top{top:calc(10px + var(--sa-top,0px));left:calc(10px + var(--sa-left,0px))}#hud .top .pill{font-size:10px;padding:6px 8px}#hud .top #level-name{max-width:34vw;overflow:hidden;text-overflow:ellipsis}#hud .top #tier{max-width:23vw}#hud .top-actions{top:calc(9px + var(--sa-top,0px));right:calc(10px + var(--sa-right,0px))}}
     `;
     document.head.appendChild(style);
 
     this.root = document.createElement("div");
     this.root.id = "hud";
     this.root.innerHTML = `
-      <div class="top">
-        <div class="pill" id="level-name">序章 · 启航</div>
-        <div class="pill" id="score">星尘 0</div>
-        <div class="pill" id="tier">目标 ${CONFIG.tiers.join(" / ")}</div>
+      <div class="hud-tl">
+        <div class="tier"><span class="tier-label">目标</span><span id="tier"></span></div>
+        <div class="scorebox" id="scorebox"><span class="score-label">星尘</span><span class="score-num" id="score">0</span></div>
+        <div class="buffs" id="buffs"></div>
       </div>
-      <div class="top-actions">
-        <button type="button" class="iconbtn" id="sound-btn" aria-label="声音开关" title="静音 (M)">声</button>
-        <button type="button" class="iconbtn pc-only" id="about-btn">关于</button>
-        <button type="button" class="iconbtn" id="pause-btn" aria-label="暂停" title="暂停 (Esc)">暂停</button>
-      </div>
+      <button type="button" class="pause-btn" id="pause-btn" aria-label="暂停"><i></i><i></i></button>
       <div class="bossbar" id="bossbar">
-        <div class="bname" id="boss-name">雾噬巢心</div>
         <div class="btrack" id="boss-pips"></div>
         <div class="bwarn" id="boss-warn">危险 · 离开红色警示区</div>
       </div>
-      <div class="buffs" id="buffs"></div>
-      <div class="toast" id="toast"></div>
       <div class="tutorial" id="tutorial" role="status" aria-live="polite"><b id="tut-step">教学 1/8</b><span id="tut-text"></span></div>
+      <div class="toast" id="toast"></div>
+      <div class="hud-bl">
+        <div class="boss-intro" id="boss-intro"><b>首领 · 雾噬巢心</b><span>雾蚀脉冲落下前离开红色警示区；用技能击破巢心并清空全场浊晶</span></div>
+        <div class="level-name" id="level-name">序章 · 启航</div>
+      </div>
       <div class="bottom">
         <div class="ebar"><div class="efill" id="efill"></div></div>
         <div class="elabel" id="elabel">星能 50%</div>
       </div>
       <div class="skills">
-        <button type="button" class="skill" id="sk-sweep" aria-label="环扫光波">
-          <div class="sk-head"><span>环扫光波</span><span class="sk-key">左键</span></div>
-          <div class="sk-val" id="sk-sweep-val">3/3</div>
-        </button>
-        <button type="button" class="skill" id="sk-dash" aria-label="光刃突进">
-          <div class="sk-head"><span>光刃突进</span><span class="sk-key">右键</span></div>
-          <div class="sk-val" id="sk-dash-val">就绪</div>
-        </button>
+        <div class="skill-wrap" id="wrap-sweep">
+          <div class="charges" id="sweep-charges"></div>
+          <div class="sk-dial">
+            <div class="sk-ring" id="sweep-ring"></div>
+            <button type="button" class="sk-btn" id="sk-sweep" aria-label="环扫光波">
+              <span class="sk-name">环扫光波</span>
+              <span class="sk-sub pc-only"><svg class="mouse" viewBox="0 0 20 28" aria-hidden="true"><rect x="2" y="2" width="16" height="24" rx="8"/><path class="on" d="M10 2 h-0 a8 8 0 0 0 -8 8 v4 h8 z"/></svg><span>左键</span></span>
+            </button>
+          </div>
+        </div>
+        <div class="skill-wrap" id="wrap-dash">
+          <div class="charges" id="dash-charges"></div>
+          <div class="sk-dial">
+            <div class="sk-ring" id="dash-ring"></div>
+            <button type="button" class="sk-btn" id="sk-dash" aria-label="光刃突进">
+              <span class="sk-name">光刃突进</span>
+              <span class="sk-sub pc-only"><svg class="mouse" viewBox="0 0 20 28" aria-hidden="true"><rect x="2" y="2" width="16" height="24" rx="8"/><path class="on" d="M10 2 h0 a8 8 0 0 1 8 8 v4 h-8 z"/></svg><span>右键</span></span>
+            </button>
+          </div>
+        </div>
       </div>
       <div class="joystick touch-only" id="joystick"><div class="stick" id="stick"></div></div>
       <div class="pause" id="pause">
         <div class="box">
-          <div class="ptitle">已暂停</div>
-          <div class="pause-hint pc-only">WASD 移动 · 左键环扫光波 · 右键光刃突进</div>
-          <div class="pause-hint touch-only">左侧移动 · 右侧环扫光波与光刃突进</div>
           <button class="pbtn primary" id="resume-btn">继续游戏</button>
           <button class="pbtn" id="pause-restart">重新开始</button>
-          <button class="pbtn" id="pause-levels">关卡选择</button>
-          <button class="pbtn" id="pause-menu">返回主菜单</button>
-          <div class="pause-audio"><span>游戏音效</span><button type="button" id="pause-sound">开启</button></div>
-        </div>
-      </div>
-      <div class="settle" id="settle">
-        <div class="box">
-          <div class="title">航段完成</div>
-          <div class="line" id="settle-text"></div>
-          <div class="btns">
-            <button id="restart"><span id="restart-label">再次起航</span></button>
-            <button id="next-level" class="next" style="display:none">下一关</button>
-            <button id="settle-menu" style="background:rgba(30,46,72,.92)">返回主菜单</button>
+          <button class="pbtn danger" id="pause-menu">退出游戏</button>
+          <div class="pause-vol">
+            <div class="pv-label"><span>音量</span><b id="pause-vol-val">80%</b></div>
+            <input type="range" id="pause-vol" min="0" max="100" step="1" aria-label="音量" />
           </div>
         </div>
       </div>
-      <div class="levels" id="levels">
+      <div class="settle" id="settle">
+        <div class="settle-pattern" aria-hidden="true"></div>
         <div class="box">
-          <div class="ptitle">关卡选择</div>
-          <div class="list" id="levels-list"></div>
-          <button class="pbtn primary" id="levels-close">返回</button>
-        </div>
-      </div>
-      <div class="about" id="about">
-        <div class="box">
-          <div class="title">晶蚀航线</div>
-          <div class="line">版本 0.1.0</div>
-          <div class="line">开发者 / 版权：Dylan Ling</div>
-          <div class="line">© 2026 Dylan Ling</div>
-          <div class="line">引擎：Three.js + Electron + Capacitor</div>
-          <button id="about-close">关闭</button>
+          <div class="st-place" id="settle-place"></div>
+          <div class="st-status" id="settle-status">航行完成</div>
+          <div class="st-score-wrap">
+            <div class="st-score-label">星尘</div>
+            <div class="st-score" id="settle-score">0</div>
+            <div class="st-best" id="settle-best">新纪录</div>
+          </div>
+          <div class="st-meta" id="settle-meta"></div>
+          <div class="st-btns">
+            <button class="st-btn primary" id="next-level">下一关</button>
+            <button class="st-btn" id="settle-menu">返回主菜单</button>
+          </div>
         </div>
       </div>
     `;
@@ -349,76 +353,62 @@ export class Hud {
     this.buffsEl = this.q("#buffs");
     this.toastEl = this.q("#toast");
     this.settleEl = this.q("#settle");
-    this.settleText = this.q("#settle-text");
-    this.restartLabel = this.q("#restart-label");
+    this.settlePlace = this.q("#settle-place");
+    this.settleStatus = this.q("#settle-status");
+    this.settleScore = this.q("#settle-score");
+    this.settleMeta = this.q("#settle-meta");
+    this.settleBest = this.q("#settle-best");
+    this.settleNextBtn = this.q("#next-level");
+    this.settleMenuBtn = this.q("#settle-menu");
     this.pauseEl = this.q("#pause");
-    this.aboutEl = this.q("#about");
-    this.soundBtn = this.q("#sound-btn");
+    this.pauseVol = this.q("#pause-vol") as HTMLInputElement;
+    this.pauseVolVal = this.q("#pause-vol-val");
     this.levelNameEl = this.q("#level-name");
+    this.bossIntroEl = this.q("#boss-intro");
     this.tutorialEl = this.q("#tutorial");
     this.tutStepEl = this.q("#tut-step");
     this.tutTextEl = this.q("#tut-text");
-    this.settleNextBtn = this.q("#next-level");
     this.bossBarEl = this.q("#bossbar");
     this.bossPipsEl = this.q("#boss-pips");
     this.bossWarnEl = this.q("#boss-warn");
-    this.levelsEl = this.q("#levels");
-    this.levelsListEl = this.q("#levels-list");
-    this.sweepCard = this.q("#sk-sweep");
-    this.dashCard = this.q("#sk-dash");
-    this.sweepVal = this.q("#sk-sweep-val");
-    this.dashVal = this.q("#sk-dash-val");
-    this.mSweepBtn = this.sweepCard;
-    this.mDashBtn = this.dashCard;
-    this.mSweepVal = this.sweepVal;
-    this.mDashVal = this.dashVal;
+    this.sweepBtn = this.q("#sk-sweep") as HTMLButtonElement;
+    this.dashBtn = this.q("#sk-dash") as HTMLButtonElement;
+    this.sweepRing = this.q("#sweep-ring");
+    this.dashRing = this.q("#dash-ring");
+    this.sweepStarsEl = this.q("#sweep-charges");
+    this.dashStarsEl = this.q("#dash-charges");
 
-    this.q("#restart").addEventListener("click", () => this.onRestart?.());
     this.q("#resume-btn").addEventListener("click", () => this.onResume?.());
     this.q("#pause-restart").addEventListener("click", () => this.onRestart?.());
-    this.q("#about-btn").addEventListener("click", () => {
-      this.aboutEl.style.display = this.aboutEl.style.display === "flex" ? "none" : "flex";
-    });
-    this.q("#about-close").addEventListener("click", () => {
-      this.aboutEl.style.display = "none";
-    });
-    this.soundBtn.addEventListener("click", () => this.onSoundToggle?.());
-    this.q("#pause-sound").addEventListener("click", () => this.onSoundToggle?.());
     this.q("#pause-btn").addEventListener("click", () => this.onTouchPause?.());
-    this.sweepCard.addEventListener("click", () => this.onTouchSweep?.());
-    this.dashCard.addEventListener("click", () => this.onTouchDash?.());
+    this.sweepBtn.addEventListener("click", () => this.onTouchSweep?.());
+    this.dashBtn.addEventListener("click", () => this.onTouchDash?.());
     this.settleNextBtn.addEventListener("click", () => this.onNextLevel?.());
-    this.q("#pause-levels").addEventListener("click", () => this.openLevels());
     this.q("#pause-menu").addEventListener("click", () => this.onExitToMenu?.());
-    this.q("#settle-menu").addEventListener("click", () => this.onExitToMenu?.());
-    this.q("#levels-close").addEventListener("click", () => this.hideLevels());
-    // 暂停层：点击遮罩空白处（触屏/鼠标皆可）等同「继续游戏」
+    this.settleMenuBtn.addEventListener("click", () => this.onExitToMenu?.());
+    this.pauseVol.addEventListener("input", () => {
+      const v = this.pauseVol.valueAsNumber / 100;
+      this.setVolume(v);
+      this.onVolumeChange?.(v);
+    });
+    // 暂停层：点击遮罩空白处等同「继续游戏」
     this.pauseEl.addEventListener("click", (e) => {
       if (e.target === this.pauseEl) this.onResume?.();
-    });
-    // 关卡选择层：点击遮罩空白处返回暂停面板
-    this.levelsEl.addEventListener("click", (e) => {
-      if (e.target === this.levelsEl) this.hideLevels();
-    });
-    // 关于层：点击遮罩空白处关闭
-    this.aboutEl.addEventListener("click", (e) => {
-      if (e.target === this.aboutEl) this.aboutEl.style.display = "none";
     });
 
     this.joyEl = this.q("#joystick");
     this.stickEl = this.q("#stick");
 
-    // 浮动虚拟摇杆：触屏在左半屏任意位置按下 → 摇杆圆心移到按下点并以此为基准；
-    // 即使按在摇杆原位，也把圆心重置到按下位置；松开后回到原位。
+    // 浮动虚拟摇杆：触屏在左半屏任意位置按下 → 摇杆圆心移到按下点并以此为基准
     window.addEventListener(
       "pointerdown",
       (e) => {
         if (e.pointerType === "mouse") return;
-        if (this.mode !== "touch" || this.paused || this.settleShown || this.levelsEl.style.display === "flex") return;
+        if (this.mode !== "touch" || this.paused || this.settled) return;
         if (this.joyActive !== null) return;
         if (e.clientX > window.innerWidth / 2) return;
         const target = e.target as HTMLElement | null;
-        if (target && target.closest("button,.iconbtn,.mskill,.pbtn,.about,.settle,.pause,.levels")) return;
+        if (target && target.closest("button,.sk-btn,.pause,.settle")) return;
         this.joyActive = e.pointerId;
         this.joyCenterX = e.clientX;
         this.joyCenterY = e.clientY;
@@ -438,7 +428,7 @@ export class Hud {
       "pointermove",
       (e) => {
         if (e.pointerId !== this.joyActive) return;
-        const max = (this.joyEl.offsetWidth || 140) / 2;
+        const max = (this.joyEl.offsetWidth || 118) / 2;
         let dx = e.clientX - this.joyCenterX;
         let dy = e.clientY - this.joyCenterY;
         const len = Math.hypot(dx, dy);
@@ -490,9 +480,6 @@ export class Hud {
   private applyMode(): void {
     this.root.classList.toggle("touch", this.mode === "touch");
     this.root.classList.toggle("pc", this.mode === "pc");
-    this.restartLabel.textContent = this.mode === "touch" ? "再次起航" : "再次起航 (R)";
-    this.q("#sk-sweep .sk-key").textContent = this.mode === "touch" ? "触按" : "左键";
-    this.q("#sk-dash .sk-key").textContent = this.mode === "touch" ? "触按" : "右键";
     if (this.mode === "pc") this.resetJoystick();
   }
 
@@ -500,10 +487,9 @@ export class Hud {
   setVisible(visible: boolean): void {
     this.root.style.display = visible ? "block" : "none";
     if (!visible) {
-      this.levelsEl.style.display = "none";
-      this.aboutEl.style.display = "none";
       this.pauseEl.style.display = "none";
       this.settleEl.style.display = "none";
+      this.settled = false;
       this.resetJoystick();
     }
   }
@@ -523,55 +509,20 @@ export class Hud {
     this.tutTextEl.textContent = text;
   }
 
-  setLevelInfos(list: { name: string; size?: string; locked: boolean; best: number }[]): void {
-    this.levelInfos = list;
-    this.renderLevels();
-  }
-
-  private renderLevels(): void {
-    this.levelsListEl.innerHTML = this.levelInfos
-      .map((lv, i) => {
-        const cls = lv.locked ? "lvl-item locked" : "lvl-item";
-        const right = lv.locked ? "未解锁" : lv.best > 0 ? `最高 ${lv.best}` : "未通关";
-        const size = lv.size ? `<em class="lvl-size">${lv.size}</em>` : "";
-        return `<button class="${cls}" data-idx="${i}" ${lv.locked ? "disabled" : ""}><span class="lvl-name">${lv.name}${size}</span><span class="lvl-best">${right}</span></button>`;
-      })
-      .join("");
-    this.levelsListEl.querySelectorAll<HTMLButtonElement>(".lvl-item").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const idx = Number(btn.dataset.idx);
-        if (Number.isNaN(idx) || this.levelInfos[idx]?.locked) return;
-        this.hideLevels();
-        this.onSelectLevel?.(idx);
-      });
-    });
-  }
-
-  openLevels(): void {
-    this.renderLevels();
-    this.levelsEl.style.display = "flex";
-  }
-
-  hideLevels(): void {
-    this.levelsEl.style.display = "none";
-  }
-
-  setSoundMuted(muted: boolean): void {
-    this.soundBtn.textContent = muted ? "静" : "声";
-    this.soundBtn.classList.toggle("muted", muted);
-    const pauseSound = this.q("#pause-sound");
-    pauseSound.textContent = muted ? "已静音" : "开启";
-    pauseSound.setAttribute("aria-pressed", String(muted));
+  /** 音量滑块同步（暂停页）；v 0..1，0 即静音 */
+  setVolume(v: number): void {
+    const pct = Math.round(Math.max(0, Math.min(1, v)) * 100);
+    this.pauseVol.value = String(pct);
+    this.pauseVolVal.textContent = `${pct}%`;
   }
 
   setPaused(paused: boolean): void {
     this.paused = paused;
     this.pauseEl.style.display = paused ? "flex" : "none";
-    if (!paused) this.aboutEl.style.display = "none";
     if (paused) this.resetJoystick();
   }
 
-  /** 摇杆复位：圆心回到基础位置（left 44px / bottom 38px），方向归零 */
+  /** 摇杆复位：圆心回到基础位置，方向归零 */
   private resetJoystick(): void {
     this.joyActive = null;
     this.joyX = 0;
@@ -589,20 +540,16 @@ export class Hud {
   handleEvent(ev: FxEvent): void {
     switch (ev.type) {
       case "sweep":
-        this.pulse(this.mSweepBtn);
-        this.pulse(this.sweepCard);
+        this.pulse(this.sweepBtn);
         break;
       case "sweep-denied":
-        this.deny(this.mSweepBtn);
-        this.deny(this.sweepCard);
+        this.deny(this.sweepBtn);
         break;
       case "dash-start":
-        this.pulse(this.mDashBtn);
-        this.pulse(this.dashCard);
+        this.pulse(this.dashBtn);
         break;
       case "dash-denied":
-        this.deny(this.mDashBtn);
-        this.deny(this.dashCard);
+        this.deny(this.dashBtn);
         break;
       case "boost-picked": {
         const name = CONFIG.buff.defs[ev.buff as BuffId]?.name ?? "增幅";
@@ -617,9 +564,10 @@ export class Hud {
         const now = performance.now();
         if (now - this.lastScorePop > 70) {
           this.lastScorePop = now;
-          this.scoreEl.classList.remove("bump");
-          void this.scoreEl.offsetWidth;
-          this.scoreEl.classList.add("bump");
+          const box = this.q("#scorebox");
+          box.classList.remove("bump");
+          void box.offsetWidth;
+          box.classList.add("bump");
         }
         break;
       }
@@ -640,8 +588,13 @@ export class Hud {
     el.classList.add("deny");
   }
 
+  private renderStars(el: HTMLElement, count: number, lit: number): void {
+    el.innerHTML = Array.from({ length: count }, (_, i) => `<i class="cstar${i < lit ? " on" : ""}"></i>`).join("");
+  }
+
   update(game: Game): void {
-    this.scoreEl.textContent = `星尘 ${game.score}`;
+    this.scoreEl.textContent = fmt(game.score);
+
     const pct = Math.round((game.energy.current / game.energy.max) * 100);
     this.energyFill.style.width = pct + "%";
     const ov = game.energy.overloadRemaining > 0;
@@ -652,45 +605,57 @@ export class Hud {
     this.root.classList.toggle("resonance", ov);
     this.root.classList.toggle("low", !ov && pct < 20);
 
+    // 目标档位：到达的档位点亮，其余压暗
     const reached = game.phase === "playing" ? this.tierCount(game) : 0;
-    const nextTier = game.tiers[reached];
-    this.tierEl.textContent = nextTier === undefined
-      ? `全档达成 · 净化 Lv.${game.player.purifyLevel}`
-      : `下一档 ${nextTier} · 净化 Lv.${game.player.purifyLevel}`;
+    const tierKey = `${game.tiers.join(",")}|${reached}`;
+    if (tierKey !== this.tierKey) {
+      this.tierKey = tierKey;
+      this.tierEl.innerHTML = game.tiers
+        .map((t, i) => `<i class="tv${i < reached ? " on" : ""}">${fmt(t)}</i>`)
+        .join("");
+    }
 
     const p = game.player;
     const maxCharges = game.sweepMaxCharges();
-    const sweepTxt = ov ? "无冷却" : `${p.sweepCharges}/${maxCharges}`;
     const dashCd = p.dashCooldown;
-    const dashTxt = ov ? "无冷却" : dashCd > 0 ? `${dashCd.toFixed(1)}s` : "就绪";
 
-    this.sweepVal.textContent = sweepTxt;
-    this.dashVal.textContent = dashTxt;
-    this.mSweepVal.textContent = sweepTxt;
-    this.mDashVal.textContent = dashTxt;
-
-    // PC 三态
-    this.sweepCard.classList.toggle("over", ov);
-    this.sweepCard.classList.toggle("ready", !ov && p.sweepCharges > 0);
-    this.sweepCard.classList.toggle("cooling", !ov && p.sweepCharges <= 0);
-    this.dashCard.classList.toggle("over", ov);
-    this.dashCard.classList.toggle("ready", !ov && dashCd <= 0);
-    this.dashCard.classList.toggle("cooling", !ov && dashCd > 0);
-
-    // 触控按钮状态与环形冷却/充能遮罩
-    this.mSweepBtn.classList.toggle("over", ov);
-    this.mSweepBtn.classList.toggle("empty", !ov && p.sweepCharges <= 0);
-    this.mDashBtn.classList.toggle("over", ov);
-    this.mDashBtn.classList.toggle("cooling", !ov && dashCd > 0);
-    let sweepP = 0;
-    if (!ov && p.sweepCharges < maxCharges) {
-      const total = game.sweepRechargeSec();
-      sweepP = total > 0 ? Math.max(0, Math.min(1, 1 - p.sweepRecharge / total)) * 100 : 0;
+    // 环扫：充能四角星（亮一颗 = 一格）
+    const sweepKey = `${maxCharges}|${p.sweepCharges}|${ov ? 1 : 0}`;
+    if (sweepKey !== this.sweepStarsKey) {
+      this.sweepStarsKey = sweepKey;
+      this.renderStars(this.sweepStarsEl, maxCharges, ov ? maxCharges : p.sweepCharges);
     }
+    // 突进：满时亮起（冷却结束常亮）
+    const dashKey = `${ov ? 1 : 0}|${dashCd <= 0 ? 1 : 0}`;
+    if (dashKey !== this.dashStarsKey) {
+      this.dashStarsKey = dashKey;
+      this.renderStars(this.dashStarsEl, 1, ov || dashCd <= 0 ? 1 : 0);
+    }
+
+    // 环扫：充能中灰色半径绕圈（每转满一圈 +1 格），满了/共鸣常亮金色
+    const sweepFull = ov || p.sweepCharges >= maxCharges;
+    const sweepTotal = game.sweepRechargeSec();
+    let sweepRemain = 0;
+    if (!sweepFull && sweepTotal > 0) {
+      sweepRemain = Math.max(0, Math.min(1, p.sweepRecharge / sweepTotal)) * 100;
+    }
+    this.sweepRing.style.setProperty("--remain", sweepRemain.toFixed(1));
+    this.sweepRing.classList.toggle("ready", sweepFull && !ov);
+    this.sweepRing.classList.toggle("over", ov);
+    this.sweepBtn.classList.toggle("ready", sweepFull && !ov);
+    this.sweepBtn.classList.toggle("over", ov);
+    this.sweepBtn.classList.toggle("cooling", !sweepFull && !ov);
+
+    // 突进：灰色半径绕圈减冷却，结束常亮金色
     const dashTotal = game.dashCooldownSec();
-    const dashP = !ov && dashCd > 0 && dashTotal > 0 ? Math.min(1, dashCd / dashTotal) * 100 : 0;
-    this.mSweepBtn.style.setProperty("--p", sweepP.toFixed(0));
-    this.mDashBtn.style.setProperty("--p", dashP.toFixed(0));
+    const dashReady = ov || dashCd <= 0;
+    const dashRemain = !dashReady && dashTotal > 0 ? Math.max(0, Math.min(1, dashCd / dashTotal)) * 100 : 0;
+    this.dashRing.style.setProperty("--remain", dashRemain.toFixed(1));
+    this.dashRing.classList.toggle("ready", dashReady && !ov);
+    this.dashRing.classList.toggle("over", ov);
+    this.dashBtn.classList.toggle("ready", dashReady && !ov);
+    this.dashBtn.classList.toggle("over", ov);
+    this.dashBtn.classList.toggle("cooling", !dashReady && !ov);
 
     // 净化增幅列表
     const ids = Object.keys(game.buffs) as BuffId[];
@@ -700,10 +665,11 @@ export class Hud {
       .map((id) => `<span>${CONFIG.buff.defs[id].name} Lv.${game.buffs[id]}</span>`)
       .join("");
 
-    // 章末首领血条与预警横幅
+    // 章末首领血条（顶部中间放大）与左下介绍
     const boss = game.boss;
     if (boss && boss.phase !== "defeated") {
       this.bossBarEl.style.display = "flex";
+      this.bossIntroEl.classList.add("on");
       const key = `${boss.hp}/${boss.maxHp}`;
       if (key !== this.bossPipsKey) {
         this.bossPipsKey = key;
@@ -714,6 +680,7 @@ export class Hud {
       this.bossWarnEl.classList.toggle("on", boss.phase === "telegraph");
     } else {
       this.bossBarEl.style.display = "none";
+      this.bossIntroEl.classList.remove("on");
       this.bossWarnEl.classList.remove("on");
       this.bossPipsKey = "";
     }
@@ -730,27 +697,59 @@ export class Hud {
     return n;
   }
 
-  showSettle(
-    r: GameResult,
-    opts: { levelName?: string; totalTiers?: number; hasNext?: boolean } = {},
-  ): void {
+  showSettle(r: GameResult, info: SettleInfo): void {
     if (this.settleShown) return;
     this.settleShown = true;
+    this.settled = true;
     this.resetJoystick();
-    const total = opts.totalTiers ?? CONFIG.tiers.length;
-    const prefix = opts.levelName ? `${opts.levelName} · ` : "";
-    const why = r.reason === "cleared" ? "航道净化完成" : "星能耗尽 · 航行中断";
-    this.settleText.textContent =
-      `${why} · ${prefix}得分 ${r.score} · 达标 ${r.tiersReached}/${total} 档 · 用时 ${r.timeSec.toFixed(0)} 秒`;
-    this.settleNextBtn.style.display = opts.hasNext ? "inline-flex" : "none";
+    const cleared = r.reason === "cleared";
+    this.settlePlace.textContent = `${info.galaxyName} · ${info.levelName}`;
+    this.settleStatus.textContent = cleared ? "航行完成" : "航行中断";
+    this.settleMeta.innerHTML = `达成 <b>${r.tiersReached}</b> / ${info.totalTiers} 档 · 用时 <b>${r.timeSec.toFixed(0)}</b> 秒`;
+    this.settleBest.classList.toggle("on", info.newBest);
+    this.settleNextBtn.hidden = !info.hasNext;
+    this.settleNextBtn.style.display = info.hasNext ? "" : "none";
+    // 无下一关（首发 1-6 收尾）：主按钮返回主菜单
+    this.settleMenuBtn.classList.toggle("primary", !info.hasNext);
     this.settleEl.style.display = "flex";
+
+    // 得分滚动增长（破纪录时更有仪式感）
+    this.stopSettleAnim();
+    const target = Math.max(0, Math.round(r.score));
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || target === 0) {
+      this.settleScore.textContent = fmt(target);
+    } else {
+      const t0 = performance.now();
+      const dur = 900;
+      const tick = (now: number): void => {
+        if (!this.settleShown) return;
+        const k = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - k, 3);
+        this.settleScore.textContent = fmt(target * eased);
+        if (k < 1) {
+          this.settleRaf = requestAnimationFrame(tick);
+        } else {
+          this.settleRaf = null;
+          this.settleScore.textContent = fmt(target);
+        }
+      };
+      this.settleRaf = requestAnimationFrame(tick);
+    }
+  }
+
+  private stopSettleAnim(): void {
+    if (this.settleRaf !== null) {
+      cancelAnimationFrame(this.settleRaf);
+      this.settleRaf = null;
+    }
   }
 
   hideSettle(): void {
+    this.stopSettleAnim();
     this.settleShown = false;
+    this.settled = false;
     this.settleEl.style.display = "none";
     this.resetJoystick();
   }
 }
-
-

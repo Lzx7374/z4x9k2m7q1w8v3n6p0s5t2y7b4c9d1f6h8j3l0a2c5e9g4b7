@@ -2,18 +2,13 @@
 export type QualitySetting = "auto" | "high" | "mid" | "low";
 
 export interface Settings {
-  /** 主音量 0..1 */
+  /** 主音量 0..1（0 即静音；不再单独提供静音开关） */
   volume: number;
-  muted: boolean;
-  /** 震屏强度 0..1（1 为默认） */
-  shake: number;
   quality: QualitySetting;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   volume: 0.8,
-  muted: false,
-  shake: 1,
   quality: "auto",
 };
 
@@ -29,10 +24,9 @@ export function loadSettings(): Settings {
     if (raw) {
       const d = JSON.parse(raw) as Partial<Settings>;
       const q = d.quality;
+      // 旧版本地存档里的 muted / shake 字段直接忽略：震屏与静音开关已取消
       return {
         volume: clamp01(d.volume, DEFAULT_SETTINGS.volume),
-        muted: typeof d.muted === "boolean" ? d.muted : DEFAULT_SETTINGS.muted,
-        shake: clamp01(d.shake, DEFAULT_SETTINGS.shake),
         quality: q === "auto" || q === "high" || q === "mid" || q === "low" ? q : DEFAULT_SETTINGS.quality,
       };
     }
@@ -44,10 +38,8 @@ export function loadSettings(): Settings {
 
 export function saveSettings(s: Settings): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(KEY, JSON.stringify({ volume: s.volume, quality: s.quality }));
   } catch {
     // 隐私模式 / 配额不足忽略
   }
 }
-
-
