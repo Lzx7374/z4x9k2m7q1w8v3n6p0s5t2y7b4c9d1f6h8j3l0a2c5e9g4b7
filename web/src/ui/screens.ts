@@ -2,16 +2,6 @@
 import { STORIES } from "../core/story";
 import type { StoryCard } from "../core/story";
 import type { Settings, QualitySetting } from "../core/settings";
-import logoSvgRaw from "../assets/logo.svg?raw";
-
-/** 内联 Logo：按实例改写 SVG 内的渐变/蒙版 id，避免同一页两份 Logo 的 id 冲突 */
-function inlineLogo(prefix: string): string {
-  let svg = logoSvgRaw;
-  for (const id of ["maskJing", "maskHang", "shipg", "sparkg", "lg"]) {
-    svg = svg.replaceAll(`id="${id}"`, `id="${prefix}-${id}"`).replaceAll(`url(#${id})`, `url(#${prefix}-${id})`);
-  }
-  return svg;
-}
 
 export interface LevelListItem {
   name: string;
@@ -118,9 +108,8 @@ export class Screens {
       @keyframes meteor{0%{opacity:0;transform:translate(0,0) rotate(-28deg)}4%{opacity:.95}18%{opacity:0;transform:translate(78vw,40vh) rotate(-28deg)}100%{opacity:0;transform:translate(78vw,40vh) rotate(-28deg)}}
       #screens .launch-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1}
       #screens .launch-stage[hidden]{display:none!important}
-      #screens .launch-logo-img{width:min(62vw,720px);height:auto;display:block;animation:launchTitle .9s ease-out both;-webkit-user-drag:none}
-      #screens .launch-logo-img svg{display:block;width:100%;height:auto}
-      #screens .launch-stage.loading .launch-logo-img{width:min(46vw,520px);opacity:.96}
+      #screens .launch-logo-text{font-size:clamp(64px,15vw,190px);font-weight:900;line-height:1;letter-spacing:.08em;text-indent:.08em;white-space:nowrap;background:linear-gradient(105deg,#6ee9ff 0%,#ffffff 30%,#ff8be0 66%,#ffe27a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 26px rgba(110,233,255,.32)) drop-shadow(0 10px 28px rgba(0,0,0,.5));animation:launchTitle .9s ease-out both;user-select:none;-webkit-user-select:none}
+      #screens .launch-stage.loading .launch-logo-text{font-size:clamp(46px,10vw,120px);opacity:.95}
       @keyframes launchTitle{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
       #screens .launch-bar{position:absolute;left:50%;bottom:calc(62px + var(--sa-bottom,0px));transform:translateX(-50%);width:min(620px,56vw);height:12px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
       #screens .launch-bar i{display:block;height:100%;width:100%;border-radius:999px;background:#ffffff;transform-origin:left;transform:scaleX(0);box-shadow:0 0 18px rgba(255,255,255,.55)}
@@ -276,8 +265,8 @@ export class Screens {
         #screens .mbtn{min-height:52px;font-size:16px;border-radius:16px}
         #screens .mbtn.big{min-height:72px;font-size:24px}
         #screens .mbtn.corner{min-height:40px;font-size:13px;padding:6px 14px}
-        #screens .launch-logo-img{width:min(72vw,520px)}
-        #screens .launch-stage.loading .launch-logo-img{width:min(48vw,360px)}
+        #screens .launch-logo-text{font-size:clamp(52px,14vw,140px)}
+        #screens .launch-stage.loading .launch-logo-text{font-size:clamp(36px,9vw,92px)}
         #screens .launch-bar{height:10px;width:min(560px,60vw);bottom:calc(44px + var(--sa-bottom,0px))}
         #screens .story-play,#screens .story-menu-btn{width:44px;height:44px;top:calc(10px + var(--sa-top,0px))}
         #screens .story-play{left:calc(12px + var(--sa-left,0px))}
@@ -364,10 +353,10 @@ export class Screens {
         <div class="launch-stars" id="launch-stars" aria-hidden="true"></div>
         <div class="meteors" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="launch-stage" id="launch-stage-logo">
-          <div class="launch-logo-img" role="img" aria-label="晶蚀航线">${inlineLogo("logo")}</div>
+          <div class="launch-logo-text" role="img" aria-label="晶蚀航线">晶蚀航线</div>
         </div>
         <div class="launch-stage loading" id="launch-stage-loading" hidden>
-          <div class="launch-logo-img" role="img" aria-label="晶蚀航线">${inlineLogo("load")}</div>
+          <div class="launch-logo-text" role="img" aria-label="晶蚀航线">晶蚀航线</div>
           <div class="launch-bar"><i id="launch-bar-fill"></i></div>
         </div>
       </section>
