@@ -1,10 +1,15 @@
-Source Han Sans CN (思源黑体 Adobe 简体中文 行高修正版) — bundled subset as WOFF2
-Files: SourceHanSansCN-Regular.woff2, SourceHanSansCN-Bold.woff2, SourceHanSansCN-Heavy.woff2
+Bundled fonts (subsets, WOFF2) for Crystal Route:
 
-Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
-Source is a trademark of Adobe in the United States and/or other countries.
+1) ZevHeiTC-N (宙黑体, ZevHeiTC-N-VF, subset; variable weight 200-900)
+   File: ZevHeiTC-N.woff2
+   Copyright © 2014-2025 Adobe (http://www.adobe.com/).
 
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
+2) Source Han Sans CN (思源黑体 Adobe 简体中文 行高修正版, subset)
+   Files: SourceHanSansCN-Regular.woff2, SourceHanSansCN-Bold.woff2, SourceHanSansCN-Heavy.woff2
+   Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+   Source is a trademark of Adobe in the United States and/or other countries.
+
+Both Font Software are licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 https://openfontlicense.org
 

@@ -85,7 +85,7 @@ export class Screens {
     this.settings = { ...initialSettings };
     const style = document.createElement("style");
     style.textContent = `
-      #screens{position:fixed;inset:0;z-index:60;font-family:var(--font-game,"CrystalSans","Source Han Sans CN","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif);color:#e8f1ff;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+      #screens{position:fixed;inset:0;z-index:60;font-family:var(--font-game,"CrystalSans","CrystalSansCN","Source Han Sans CN","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif);color:#e8f1ff;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
       #screens button{font-family:inherit}
       #screens .screen{position:absolute;inset:0;display:none;box-sizing:border-box;pointer-events:auto}
       #screens .screen.open{display:flex}
