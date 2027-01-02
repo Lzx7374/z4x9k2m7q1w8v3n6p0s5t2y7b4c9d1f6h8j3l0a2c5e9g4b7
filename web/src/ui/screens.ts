@@ -93,41 +93,53 @@ export class Screens {
 
       /* ---------- 主菜单 ---------- */
       #screens .menu{align-items:stretch}
-      body.menu-mode{background-image:linear-gradient(rgba(6,10,20,.28),rgba(6,10,20,.34)),url('/menu-bg.png');background-size:cover;background-position:center;background-attachment:fixed;background-repeat:no-repeat;background-color:#05070e}
+      body.menu-mode #app{background-image:linear-gradient(180deg,rgba(4,7,16,.68) 0%,rgba(4,7,16,.30) 30%,rgba(4,7,16,.24) 56%,rgba(4,7,16,.62) 82%,rgba(4,7,16,.86) 100%),url('./menu-bg.png');background-size:130% auto;background-position:center 58%;background-repeat:no-repeat;background-color:#05070e}
       body.no-canvas #app canvas{visibility:hidden}
-      #screens .menu-wrap{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(26px + var(--sa-top,0px)) calc(28px + var(--sa-right,0px)) calc(30px + var(--sa-bottom,0px)) calc(28px + var(--sa-left,0px));box-sizing:border-box;background:linear-gradient(180deg,rgba(4,7,16,.06) 0%,rgba(4,7,16,.22) 58%,rgba(4,7,16,.58) 100%)}
+      body.modal-open::before{content:"";position:fixed;inset:0;z-index:55;background:rgba(3,6,14,.72);pointer-events:none}
+      #screens .menu-wrap{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(26px + var(--sa-top,0px)) calc(28px + var(--sa-right,0px)) calc(30px + var(--sa-bottom,0px)) calc(28px + var(--sa-left,0px));box-sizing:border-box;background:linear-gradient(180deg,rgba(4,7,16,.10) 0%,rgba(4,7,16,.14) 40%,rgba(4,7,16,.62) 100%)}
       #screens .menu-center{width:100%;max-width:920px;display:flex;flex-direction:column;align-items:center}
       #screens .menu-kicker{font-size:12px;letter-spacing:.42em;color:#7fd4ff;margin-bottom:10px;opacity:.85;text-align:center}
-      #screens .menu-title{font-size:clamp(52px,9vw,108px);font-weight:900;line-height:1.05;letter-spacing:.06em;margin:0;text-align:center;background:linear-gradient(135deg,#2a9df4 0%,#6ee9ff 45%,#ff8be0 80%,#ffe27a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 26px rgba(80,180,255,.28))}
+      #screens .menu-title{font-size:clamp(52px,9vw,108px);font-weight:900;line-height:1.05;letter-spacing:.08em;margin:0;text-align:center;background:linear-gradient(135deg,#2a9df4 0%,#6ee9ff 45%,#ff8be0 80%,#ffe27a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 26px rgba(80,180,255,.38)) drop-shadow(0 0 46px rgba(255,139,224,.22))}
+      #screens .menu-center::after{content:"";width:min(260px,50vw);height:2px;margin-top:18px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(110,233,255,.85),rgba(255,139,224,.75),transparent);box-shadow:0 0 16px rgba(110,233,255,.6)}
       #screens .menu-actions{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:14px;width:min(380px,82vw)}
       #screens .menu-row{display:flex;gap:12px;width:100%}
       #screens .menu-row .mbtn{flex:1;min-height:56px;align-items:center;justify-content:center;text-align:center;font-size:16px}
-      #screens .mbtn.big{min-height:78px;font-size:26px;border-radius:18px;align-items:center;justify-content:center;text-align:center;letter-spacing:.14em}
+      #screens .mbtn.big{min-height:82px;font-size:27px;border-radius:20px;align-items:center;justify-content:center;text-align:center;letter-spacing:.16em;text-shadow:0 1px 0 rgba(255,255,255,.35)}
+      #screens .mbtn.big::after{content:"";position:absolute;top:-40%;left:-60%;width:40%;height:180%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);animation:btnShine 4.2s ease-in-out infinite}
+      @keyframes btnShine{0%,55%{left:-60%}85%,100%{left:130%}}
       #screens .mbtn.big small{font-size:13px;letter-spacing:.06em}
       #screens .mbtn.corner{position:absolute;top:calc(14px + var(--sa-top,0px));right:calc(16px + var(--sa-right,0px));min-height:44px;padding:8px 20px;font-size:14px;border-radius:12px;align-items:center;justify-content:center}
       #screens .menu-foot{position:absolute;bottom:calc(8px + var(--sa-bottom,0px));left:0;right:0;text-align:center;font-size:11px;letter-spacing:.14em;color:#7e93b4;opacity:.72}
-      /* ---------- 星图 · 星座关卡页 ---------- */
-      #screens .starmap-progress{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#bfe9ff;background:rgba(10,24,46,.62);border:1px solid rgba(110,220,255,.32);border-radius:999px;padding:7px 16px}
+      /* ---------- 星图 · 起伏星座关卡页 ---------- */
+      #screens .starmap-progress{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#bfe9ff;background:rgba(10,24,46,.62);border:1px solid rgba(110,220,255,.32);border-radius:999px;padding:7px 16px;backdrop-filter:blur(10px)}
       #screens .starmap-progress b{color:#ffe27a}
-      #screens .starmap-scroll{overflow-x:auto;overflow-y:hidden;padding:30px 6px 14px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
-      #screens .starmap-track{position:relative;display:flex;align-items:flex-start;min-width:max-content;padding:0 40px}
-      #screens .starmap-line{position:absolute;left:115px;right:115px;top:25px;height:3px;background:linear-gradient(90deg,rgba(110,233,255,.5),rgba(255,139,224,.45));border-radius:2px}
-      #screens .lv-star{position:relative;z-index:1;width:150px;display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:none;color:#eaf4ff;cursor:pointer;padding:0;font-family:inherit}
-      #screens .lv-star.gap{margin-left:56px}
-      #screens .lv-star-ico{width:52px;height:52px;flex:none;background:radial-gradient(circle at 35% 30%,#fff7d6,#ffd23e 62%,#c9941f);clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0% 50%);box-shadow:0 0 18px rgba(255,210,62,.45)}
-      #screens .lv-star.cleared .lv-star-ico{background:radial-gradient(circle at 35% 30%,#fff7d6,#ffd23e 62%,#c9941f);box-shadow:0 0 22px rgba(255,210,62,.75),0 0 0 5px rgba(255,210,62,.14)}
-      #screens .lv-star.current .lv-star-ico{background:radial-gradient(circle at 35% 30%,#eafcff,#6ee9ff 60%,#2a9df4);box-shadow:0 0 28px rgba(110,233,255,.85),0 0 0 7px rgba(110,233,255,.2);animation:starPulse 1.6s ease-in-out infinite}
-      @keyframes starPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
-      #screens .lv-star.locked .lv-star-ico{background:radial-gradient(circle at 35% 30%,#5c6675,#3a4250 62%,#232936);box-shadow:0 0 8px rgba(16,22,34,.7)}
-      #screens .lv-star-name{font-size:13px;font-weight:800;white-space:nowrap;max-width:146px;overflow:hidden;text-overflow:ellipsis}
-      #screens .lv-star-meta{font-size:11px;color:#9db8d8;white-space:nowrap;max-width:146px;overflow:hidden;text-overflow:ellipsis}
+      #screens .starmap-viewport{position:relative;overflow-x:auto;overflow-y:hidden;height:300px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+      #screens .starmap-viewport::-webkit-scrollbar{display:none}
+      #screens .starmap-track{position:relative;height:100%;min-width:max-content;padding:0 90px}
+      #screens .starmap-svg{position:absolute;inset:0;pointer-events:none;overflow:visible}
+      #screens .starmap-node{position:absolute;z-index:1;width:160px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:none;color:#eaf4ff;cursor:pointer;padding:0;font-family:inherit}
+      #screens .starmap-chap{position:absolute;top:-34px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:.24em;color:#8fd4ff;white-space:nowrap;opacity:.85}
+      #screens .lv-star-ico{width:56px;height:56px;flex:none;background:radial-gradient(circle at 35% 30%,#fff7d6,#ffd23e 62%,#c9941f);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);filter:drop-shadow(0 0 10px rgba(255,210,62,.55))}
+      #screens .lv-star.cleared .lv-star-ico{background:radial-gradient(circle at 35% 30%,#fff9e2,#ffd23e 60%,#d89a1c);filter:drop-shadow(0 0 16px rgba(255,210,62,.85))}
+      #screens .lv-star.current .lv-star-ico{background:radial-gradient(circle at 35% 30%,#eafcff,#6ee9ff 58%,#2a9df4);filter:drop-shadow(0 0 20px rgba(110,233,255,.9));animation:starPulse 1.6s ease-in-out infinite}
+      @keyframes starPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
+      #screens .lv-star.locked .lv-star-ico{background:radial-gradient(circle at 35% 30%,#606b7c,#3a4250 62%,#232936);filter:drop-shadow(0 0 6px rgba(16,22,34,.8))}
+      #screens .lv-star-name{font-size:13px;font-weight:800;white-space:nowrap;max-width:156px;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+      #screens .lv-star-meta{font-size:11px;color:#9db8d8;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.7)}
       #screens .lv-star:disabled{opacity:.5;cursor:not-allowed}
       #screens .lv-star:not(:disabled):hover .lv-star-name{color:#ffe27a}
-      #screens .mbtn{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:10px 20px;box-sizing:border-box;border-radius:14px;border:1px solid rgba(120,200,255,.34);background:rgba(10,20,40,.64);color:#eaf4ff;font-size:17px;font-weight:700;text-align:left;cursor:pointer;touch-action:manipulation;transition:transform .08s ease,border-color .15s ease,background .15s ease}
+      /* 艺术滑动条 */
+      #screens .starmap-slider-wrap{display:flex;align-items:center;gap:12px;width:min(660px,88%);margin:6px auto 2px}
+      #screens .starmap-slider-deco{font-size:13px;color:#8fd4ff;opacity:.85;text-shadow:0 0 10px rgba(110,220,255,.7)}
+      #screens .starmap-slider{-webkit-appearance:none;appearance:none;flex:1;height:6px;border-radius:99px;outline:none;background:linear-gradient(90deg,rgba(110,233,255,.28),rgba(255,139,224,.42),rgba(255,226,122,.32));box-shadow:inset 0 0 6px rgba(0,0,0,.6),0 0 14px rgba(110,233,255,.22)}
+      #screens .starmap-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;cursor:grab;background:radial-gradient(circle at 35% 30%,#fff8dc,#ffd23e 65%,#d89a1c);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);filter:drop-shadow(0 0 12px rgba(255,210,62,.9))}
+      #screens .starmap-slider::-moz-range-thumb{width:24px;height:24px;border:none;cursor:grab;background:#ffd23e;clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+      #screens .mbtn{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:10px 20px;box-sizing:border-box;border-radius:14px;border:1px solid rgba(150,220,255,.42);background:linear-gradient(135deg,rgba(26,52,92,.52),rgba(10,20,42,.42));backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 10px 30px rgba(0,8,26,.48);color:#eaf4ff;font-size:17px;font-weight:700;text-align:left;cursor:pointer;touch-action:manipulation;transition:transform .08s ease,border-color .15s ease,background .15s ease,box-shadow .15s ease}
+      #screens .mbtn::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(125deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.04) 32%,transparent 55%);pointer-events:none}
       #screens .mbtn small{font-size:12px;font-weight:400;color:#9ec2e8;opacity:.9}
       #screens .mbtn:hover{background:rgba(24,48,86,.8);border-color:rgba(130,225,255,.7)}
       #screens .mbtn:active{transform:scale(.97)}
-      #screens .mbtn.primary{border:none;background:linear-gradient(135deg,#2a9df4,#6ee9ff 60%,#ff8be0);color:#06101f;box-shadow:0 10px 28px rgba(80,180,255,.26);min-height:68px;font-size:20px}
+      #screens .mbtn.primary{border:1px solid rgba(255,255,255,.45);background:linear-gradient(135deg,#2a9df4 0%,#6ee9ff 48%,#ff8be0 100%);color:#06101f;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 12px 34px rgba(80,180,255,.42),0 0 30px rgba(110,233,255,.30);min-height:68px;font-size:20px}
       #screens .menu-grid{display:none}
       #screens .mbtn.primary small{color:#0b2638;opacity:.85}
       #screens .mbtn.primary:hover{filter:brightness(1.06)}
@@ -403,7 +415,8 @@ export class Screens {
             <button class="btn ghost small" id="levels-back">返回</button>
           </div>
           <div class="starmap-progress" id="starmap-progress"></div>
-          <div class="starmap-scroll"><div class="starmap-track" id="screen-levels-list"><div class="starmap-line"></div></div></div>
+          <div class="starmap-viewport" id="starmap-viewport"><div class="starmap-track" id="screen-levels-list"></div></div>
+          <div class="starmap-slider-wrap"><span class="starmap-slider-deco">✦</span><input type="range" class="starmap-slider" id="starmap-slider" min="0" max="1000" value="0" aria-label="星图滑动条" /><span class="starmap-slider-deco">✦</span></div>
           <div class="panel-hint">点亮所有星星：清空全场可打碎方块即通关；完成上一关解锁下一关。</div>
         </div>
       </section>
@@ -670,6 +683,10 @@ export class Screens {
     // 预览编辑重载后回到原界面：启动时的 hash 指向面板则直接打开
     const h = (this.pendingHash ?? "").replace("#", "");
     this.pendingHash = null;
+    if (h === "play") {
+      this.onStart?.();
+      return;
+    }
     if (h === "levels" || h === "gallery" || h === "settings") this.openModal(h);
   }
 
@@ -813,6 +830,7 @@ export class Screens {
     this.modal = name;
     const el = name === "levels" ? this.levelsEl : name === "gallery" ? this.galleryEl : this.settingsEl;
     el.classList.add("open");
+    document.body.classList.add("modal-open");
     history.replaceState(null, "", `#${name}`);
     // 弹窗期间隐藏主菜单文字层（保持 3D 背景可见）
     this.menuEl.classList.remove("open");
@@ -821,6 +839,7 @@ export class Screens {
   closeModal(): void {
     if (!this.modal) return;
     this.modal = null;
+    document.body.classList.remove("modal-open");
     history.replaceState(null, "", "#menu");
     this.closeModalDom();
     this.clearArmedAt = 0;
@@ -836,41 +855,74 @@ export class Screens {
     }
   }
 
-  // ---------- 星图 ----------
+  // ---------- 星图（起伏星座 + 艺术滑动条） ----------
   private renderLevels(): void {
     const info = this.menuInfo;
     if (!info) return;
     const prog = this.q("#starmap-progress") as HTMLElement;
     prog.innerHTML = `已点亮 <b>${info.clearedCount}</b> / ${info.totalLevels} 段航道`;
     const list = this.q("#screen-levels-list");
+    const viewport = this.q("#starmap-viewport");
+    const slider = this.q("#starmap-slider") as HTMLInputElement;
+
+    // 节点坐标：横向 170px 间距，纵向波浪起伏（低-高-低-高，如星座图）
+    const step = 170;
+    const padX = 90;
+    const nodes = info.levels.map((lv, i) => {
+      const x = padX + i * step;
+      const y = 116 + (i % 2 === 0 ? 0 : -62) + Math.sin(i * 0.8) * 12;
+      return { lv, i, x, y };
+    });
+    const width = padX * 2 + Math.max(0, info.levels.length - 1) * step;
+    const pts = nodes.map((n) => `${n.x},${n.y + 28}`).join(" ");
+    const svg = `<svg class="starmap-svg" width="${width}" height="300" viewBox="0 0 ${width} 300" preserveAspectRatio="none">
+      <defs><linearGradient id="starline" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#6ee9ff"/><stop offset="55%" stop-color="#ff8be0"/><stop offset="100%" stop-color="#ffe27a"/></linearGradient></defs>
+      <polyline points="${pts}" fill="none" stroke="url(#starline)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity=".72" style="filter:drop-shadow(0 0 6px rgba(110,233,255,.65))"/>
+    </svg>`;
     let lastChap = "";
-    list.innerHTML = info.levels
-      .map((lv, i) => {
-        const chap = lv.name.split(/[-·]/)[0].trim();
-        const gap = i > 0 && chap !== lastChap ? " gap" : "";
-        lastChap = chap;
-        const cls = `lv-star${lv.locked ? " locked" : ""}${lv.cleared ? " cleared" : ""}${gap}`;
+    list.innerHTML = svg + nodes
+      .map(({ lv, i, x, y }) => {
+        const chapRaw = lv.name.includes("·") ? lv.name.split("·")[0].trim() : "";
+        const shortName = lv.name.includes("·") ? lv.name.split("·").slice(1).join("·").trim() : lv.name;
+        const chapTag = i > 0 && chapRaw !== lastChap ? `<span class="starmap-chap">${chapRaw}</span>` : "";
+        lastChap = chapRaw;
+        const cls = `lv-star starmap-node${lv.locked ? " locked" : ""}${lv.cleared ? " cleared" : ""}`;
         const meta = lv.locked ? "未解锁" : lv.cleared ? `已点亮 · 最高 ${lv.best}` : lv.best > 0 ? `最高 ${lv.best}` : "待通关";
-        return `<button class="${cls}" data-idx="${i}" ${lv.locked ? "disabled" : ""}>
+        return `<button class="${cls}" data-idx="${i}" style="left:${x}px;top:${y}px" ${lv.locked ? "disabled" : ""}>
+          ${chapTag}
           <span class="lv-star-ico"></span>
-          <span class="lv-star-name">${lv.name}</span>
+          <span class="lv-star-name">${shortName}</span>
           <span class="lv-star-meta">${meta}</span>
         </button>`;
       })
       .join("");
     const firstOpen = info.levels.findIndex((lv) => !lv.locked && !lv.cleared);
-    const nodes = list.querySelectorAll<HTMLButtonElement>(".lv-star");
-    if (firstOpen >= 0) nodes[firstOpen]?.classList.add("current");
+    const btns = list.querySelectorAll<HTMLButtonElement>(".starmap-node");
+    if (firstOpen >= 0) btns[firstOpen]?.classList.add("current");
+    const syncSlider = (): void => {
+      const max = viewport.scrollWidth - viewport.clientWidth;
+      slider.value = max > 0 ? String(Math.round((viewport.scrollLeft / max) * 1000)) : "0";
+    };
+    slider.oninput = () => {
+      if (!slider.dataset.bound) {
+        slider.dataset.bound = "1";
+        viewport.addEventListener("scroll", syncSlider, { passive: true });
+      }
+      const max = viewport.scrollWidth - viewport.clientWidth;
+      viewport.scrollLeft = (Number(slider.value) / 1000) * max;
+    };
+    viewport.addEventListener("scroll", syncSlider, { passive: true });
+    syncSlider();
     requestAnimationFrame(() => {
-      const cur = list.querySelector<HTMLButtonElement>(".lv-star.current") ?? nodes[firstOpen] ?? nodes[0];
+      const cur = list.querySelector<HTMLButtonElement>(".starmap-node.current") ?? btns[firstOpen] ?? btns[0];
       cur?.scrollIntoView({ inline: "center", block: "nearest" });
+      syncSlider();
     });
-    nodes.forEach((btn) => {
+    btns.forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = Number(btn.dataset.idx);
         if (Number.isNaN(idx) || info.levels[idx]?.locked) return;
         this.onUiClick?.();
-        // 关闭弹窗与菜单，交给 main 决定是否先播剧情
         this.closeModalDom();
         this.modal = null;
         this.menuEl.classList.remove("open");
