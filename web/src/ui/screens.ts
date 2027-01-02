@@ -96,12 +96,12 @@ export class Screens {
       body.menu-mode #app{background-image:linear-gradient(180deg,rgba(4,7,16,.68) 0%,rgba(4,7,16,.30) 30%,rgba(4,7,16,.24) 56%,rgba(4,7,16,.62) 82%,rgba(4,7,16,.86) 100%),url('./menu-bg.png');background-size:130% auto;background-position:center 58%;background-repeat:no-repeat;background-color:#05070e}
       body.no-canvas #app canvas{visibility:hidden}
       body.modal-open::before{content:"";position:fixed;inset:0;z-index:55;background:rgba(3,6,14,.72);pointer-events:none}
-      #screens .menu-wrap{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(26px + var(--sa-top,0px)) calc(28px + var(--sa-right,0px)) calc(30px + var(--sa-bottom,0px)) calc(28px + var(--sa-left,0px));box-sizing:border-box;background:linear-gradient(180deg,rgba(4,7,16,.10) 0%,rgba(4,7,16,.14) 40%,rgba(4,7,16,.62) 100%)}
-      #screens .menu-center{width:100%;max-width:920px;display:flex;flex-direction:column;align-items:center}
-      #screens .menu-kicker{font-size:12px;letter-spacing:.42em;color:#7fd4ff;margin-bottom:10px;opacity:.85;text-align:center}
-      #screens .menu-title{font-size:clamp(52px,9vw,108px);font-weight:900;line-height:1.05;letter-spacing:.08em;margin:0;text-align:center;background:linear-gradient(135deg,#2a9df4 0%,#6ee9ff 45%,#ff8be0 80%,#ffe27a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 26px rgba(80,180,255,.38)) drop-shadow(0 0 46px rgba(255,139,224,.22))}
-      #screens .menu-center::after{content:"";width:min(260px,50vw);height:2px;margin-top:18px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(110,233,255,.85),rgba(255,139,224,.75),transparent);box-shadow:0 0 16px rgba(110,233,255,.6)}
-      #screens .menu-actions{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:14px;width:min(380px,82vw)}
+      #screens .menu-wrap{position:relative;width:100%;height:100%;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:24px;padding:calc(36px + var(--sa-top,0px)) calc(62px + var(--sa-right,0px)) calc(36px + var(--sa-bottom,0px)) calc(62px + var(--sa-left,0px));box-sizing:border-box;background:linear-gradient(90deg,rgba(4,7,16,.52) 0%,rgba(4,7,16,.24) 42%,rgba(4,7,16,.14) 68%,rgba(4,7,16,.56) 100%)}
+      #screens .menu-center{width:auto;max-width:min(560px,54vw);display:flex;flex-direction:column;align-items:flex-start}
+      #screens .menu-kicker{font-size:12px;letter-spacing:.42em;color:#7fd4ff;margin-bottom:10px;opacity:.85;text-align:left;white-space:nowrap}
+      #screens .menu-title{font-size:clamp(46px,7vw,92px);font-weight:900;line-height:1.05;letter-spacing:.08em;margin:0;text-align:left;background:linear-gradient(135deg,#2a9df4 0%,#6ee9ff 45%,#ff8be0 80%,#ffe27a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 26px rgba(80,180,255,.38)) drop-shadow(0 0 46px rgba(255,139,224,.22))}
+      #screens .menu-center::after{content:"";width:min(260px,36vw);height:2px;margin-top:18px;border-radius:2px;background:linear-gradient(90deg,rgba(110,233,255,.9),rgba(255,139,224,.75),transparent);box-shadow:0 0 16px rgba(110,233,255,.6)}
+      #screens .menu-actions{margin-top:0;display:flex;flex-direction:column;align-items:stretch;gap:14px;width:min(330px,38vw)}
       #screens .menu-row{display:flex;gap:12px;width:100%}
       #screens .menu-row .mbtn{flex:1;min-height:56px;align-items:center;justify-content:center;text-align:center;font-size:16px}
       #screens .mbtn.big{min-height:82px;font-size:27px;border-radius:20px;align-items:center;justify-content:center;text-align:center;letter-spacing:.16em;text-shadow:0 1px 0 rgba(255,255,255,.35)}
@@ -251,7 +251,10 @@ export class Screens {
 
       /* 小屏 / 手机横屏适配 */
       @media (max-width: 900px), (max-height: 540px){
-        #screens .menu-wrap{padding:calc(14px + var(--sa-top,0px)) calc(22px + var(--sa-right,0px)) calc(14px + var(--sa-bottom,0px)) calc(22px + var(--sa-left,0px))}
+        #screens .menu-wrap{padding:calc(30px + var(--sa-top,0px)) calc(24px + var(--sa-right,0px)) calc(26px + var(--sa-bottom,0px)) calc(24px + var(--sa-left,0px));gap:14px}
+        #screens .menu-center{max-width:52vw}
+        #screens .menu-kicker{font-size:10px;letter-spacing:.26em}
+        #screens .menu-actions{width:min(260px,42vw);gap:10px}
         #screens .menu-tag{font-size:12px;margin-top:8px;line-height:1.45}
         #screens .menu-progress{margin-top:10px;font-size:11px;padding:5px 10px}
         #screens .menu-best{margin-top:4px;font-size:11px}
