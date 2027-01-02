@@ -371,10 +371,9 @@ export class Renderer {
   }
 
   /** 应用用户设置：画质档（DPR / 粒子上限）与震屏强度倍率 */
-  setUserSettings(quality: QualitySetting, shake: number): void {
+  setUserSettings(quality: QualitySetting): void {
     const base = profileFor(quality);
-    const shakeMul = Math.max(0, Math.min(1, shake));
-    Object.assign(this.quality, base, { shakeScale: base.shakeScale * shakeMul });
+    Object.assign(this.quality, base);
     if (this.backgroundStars) {
       const count = this.quality.tier === "high" ? 360 : this.quality.tier === "mid" ? 220 : 120;
       this.backgroundStars.geometry.setDrawRange(0, count);
