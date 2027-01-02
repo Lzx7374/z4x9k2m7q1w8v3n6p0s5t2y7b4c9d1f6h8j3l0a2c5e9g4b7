@@ -333,14 +333,14 @@ export class Screens {
       <section class="screen menu" id="scr-menu">
         <div class="menu-wrap">
           <div class="menu-left">
-            <div class="menu-kicker">CRYSTAL ROUTE · STAR YEAR 07</div>
+            <div class="menu-kicker">CRYSTAL ROUTE · STAR YEAR 418</div>
             <h1 class="menu-title">晶蚀航线</h1>
             <div class="menu-tag">驾驶清道舰「拾光者号」，在星域中驾驶、撞击并净化浊晶，把被晶蚀吞没的航道一段段点亮。</div>
             <div class="menu-progress" id="menu-progress"></div>
             <div class="menu-best" id="menu-best"></div>
           </div>
           <div class="menu-right">
-            <button class="mbtn primary" id="menu-start">开始航行<small>从序章启航 · 学会撞碎与清扫</small></button>
+            <button class="mbtn primary" id="menu-start">开始航行<small>从序章启航 · 学会撞碎与环扫光波</small></button>
             <button class="mbtn" id="menu-continue">继续航行<small id="menu-continue-sub"></small></button>
             <div class="menu-grid">
               <button class="mbtn" id="menu-levels">星图</button>
@@ -444,7 +444,7 @@ export class Screens {
           <div class="about-line">开发者 / 版权：Dylan Ling</div>
           <div class="about-line">© 2026 Dylan Ling</div>
           <div class="about-line dim">引擎：Three.js · Electron · Capacitor</div>
-          <div class="about-line dim">玩法：驾驶「拾光者号」撞碎浊晶，清扫、冲刺并点亮星谜核；在星潮共鸣中清空全场。</div>
+          <div class="about-line dim">玩法：驾驶「拾光者号」撞碎浊晶，环扫光波、光刃突进并点亮星谜核；在星潮共鸣中清空全场。</div>
           <button class="btn primary" id="about-back2" style="margin-top:8px">返回</button>
         </div>
       </section>
