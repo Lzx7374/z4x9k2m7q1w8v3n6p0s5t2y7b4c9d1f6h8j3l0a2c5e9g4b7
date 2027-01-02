@@ -1,4 +1,5 @@
 ﻿import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { CONFIG } from "../core/config";
 import type { Game } from "../core/game";
 import type { LevelDef } from "../core/levels";
@@ -548,7 +549,7 @@ export class Renderer {
       emissiveMap: this.rimFlowTexture, metalness: 0.68, roughness: 0.3,
     });
     const addBar = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) => {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      const bar = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(h, d) * 0.42), mat);
       bar.position.set(x, y, z);
       this.platformRim.add(bar);
     };
@@ -775,17 +776,27 @@ export class Renderer {
     return tex;
   }
 
-  /** 五角星几何体（平躺，厚度向上） */
+  /** 五角星几何体（平躺，厚度向上，顶点圆润） */
   private makeStarGeometry(outer: number): THREE.ExtrudeGeometry {
     const shape = new THREE.Shape();
     const inner = outer * 0.45;
+    const pts: THREE.Vector2[] = [];
     for (let i = 0; i < 10; i++) {
       const r = i % 2 === 0 ? outer : inner;
       const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-      const x = Math.cos(a) * r;
-      const y = Math.sin(a) * r;
-      if (i === 0) shape.moveTo(x, y);
-      else shape.lineTo(x, y);
+      pts.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r));
+    }
+    // 圆角：在每个尖角处用二次贝塞尔绕行，半径随星形尺寸缩放
+    const round = Math.min(outer * 0.16, inner * 0.38);
+    for (let i = 0; i < 10; i++) {
+      const prev = pts[(i + 9) % 10];
+      const cur = pts[i];
+      const next = pts[(i + 1) % 10];
+      const p1 = cur.clone().sub(prev).setLength(round).add(prev);
+      const p2 = next.clone().sub(cur).setLength(round).add(cur);
+      if (i === 0) shape.moveTo(p1.x, p1.y);
+      else shape.lineTo(p1.x, p1.y);
+      shape.quadraticCurveTo(cur.x, cur.y, p2.x, p2.y);
     }
     shape.closePath();
     const geo = new THREE.ExtrudeGeometry(shape, { depth: outer * 0.35, bevelEnabled: false });
@@ -871,7 +882,7 @@ export class Renderer {
         mesh = new THREE.Mesh(geo, mat);
         mesh.position.set(x, cell * 0.62, z);
       } else {
-        const geo = new THREE.BoxGeometry(cell, cell * 0.8, cell);
+        const geo = new RoundedBoxGeometry(cell, cell * 0.8, cell, 2, cell * 0.12);
         const mat = this.makeBlockMaterial(info.kind);
         mesh = new THREE.Mesh(geo, mat);
         mesh.position.set(x, cell * 0.4, z);
