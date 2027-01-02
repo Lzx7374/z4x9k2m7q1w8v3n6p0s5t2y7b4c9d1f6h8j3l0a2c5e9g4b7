@@ -2,6 +2,16 @@
 import { STORIES } from "../core/story";
 import type { StoryCard } from "../core/story";
 import type { Settings, QualitySetting } from "../core/settings";
+import logoSvgRaw from "../assets/logo.svg?raw";
+
+/** 内联 Logo：按实例改写 SVG 内的渐变/蒙版 id，避免同一页两份 Logo 的 id 冲突 */
+function inlineLogo(prefix: string): string {
+  let svg = logoSvgRaw;
+  for (const id of ["maskJing", "maskHang", "shipg", "sparkg", "lg"]) {
+    svg = svg.replaceAll(`id="${id}"`, `id="${prefix}-${id}"`).replaceAll(`url(#${id})`, `url(#${prefix}-${id})`);
+  }
+  return svg;
+}
 
 export interface LevelListItem {
   name: string;
@@ -75,7 +85,7 @@ export class Screens {
     this.settings = { ...initialSettings };
     const style = document.createElement("style");
     style.textContent = `
-      #screens{position:fixed;inset:0;z-index:60;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#e8f1ff;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+      #screens{position:fixed;inset:0;z-index:60;font-family:var(--font-game,"CrystalSans","Source Han Sans CN","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif);color:#e8f1ff;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
       #screens button{font-family:inherit}
       #screens .screen{position:absolute;inset:0;display:none;box-sizing:border-box;pointer-events:auto}
       #screens .screen.open{display:flex}
@@ -109,6 +119,7 @@ export class Screens {
       #screens .launch-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1}
       #screens .launch-stage[hidden]{display:none!important}
       #screens .launch-logo-img{width:min(62vw,720px);height:auto;display:block;animation:launchTitle .9s ease-out both;-webkit-user-drag:none}
+      #screens .launch-logo-img svg{display:block;width:100%;height:auto}
       #screens .launch-stage.loading .launch-logo-img{width:min(46vw,520px);opacity:.96}
       @keyframes launchTitle{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
       #screens .launch-bar{position:absolute;left:50%;bottom:calc(62px + var(--sa-bottom,0px));transform:translateX(-50%);width:min(620px,56vw);height:12px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
@@ -353,10 +364,10 @@ export class Screens {
         <div class="launch-stars" id="launch-stars" aria-hidden="true"></div>
         <div class="meteors" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="launch-stage" id="launch-stage-logo">
-          <img class="launch-logo-img" src="./logo.svg" alt="晶蚀航线" draggable="false" />
+          <div class="launch-logo-img" role="img" aria-label="晶蚀航线">${inlineLogo("logo")}</div>
         </div>
         <div class="launch-stage loading" id="launch-stage-loading" hidden>
-          <img class="launch-logo-img" src="./logo.svg" alt="晶蚀航线" draggable="false" />
+          <div class="launch-logo-img" role="img" aria-label="晶蚀航线">${inlineLogo("load")}</div>
           <div class="launch-bar"><i id="launch-bar-fill"></i></div>
         </div>
       </section>
@@ -874,7 +885,7 @@ export class Screens {
 
   private updatePlayBtn(): void {
     const btn = this.q("#story-play");
-    btn.textContent = this.autoPlay ? "❚❚" : "▶";
+    btn.textContent = this.autoPlay ? "Ⅱ" : "▶";
     btn.classList.toggle("on", this.autoPlay);
   }
 
