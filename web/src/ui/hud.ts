@@ -103,7 +103,7 @@ export class Hud {
 
     const style = document.createElement("style");
     style.textContent = `
-      #hud{position:fixed;inset:0;pointer-events:none;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#e9f2ff;z-index:10;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+      #hud{position:fixed;inset:0;pointer-events:none;font-family:var(--font-game,"CrystalSans","Source Han Sans CN","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif);color:#e9f2ff;z-index:10;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
       #hud button{font-family:inherit}
       #hud:not(.touch) .touch-only{display:none!important}
       #hud.touch .pc-only{display:none!important}

@@ -1,0 +1,27 @@
+/* 《晶蚀航线》统一字体 · 简体中文
+ * 字体：思源黑体 Adobe 简体中文 行高修正版（Source Han Sans CN）子集 → WOFF2
+ * 许可：SIL Open Font License 1.1（见同目录 OFL.txt）
+ * 子集范围：GB2312 全字集 + 基本拉丁/拉丁补充/拉丁扩展A/希腊/西里尔 + 常用标点符号 + 项目现用字符
+ * 缺字回退：按 --font-game 中的字体顺序逐字回退（后续在这里追加第二、第三种后备字体的 @font-face）
+ */
+@font-face {
+  font-family: "CrystalSans";
+  src: url("./SourceHanSansCN-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "CrystalSans";
+  src: url("./SourceHanSansCN-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "CrystalSans";
+  src: url("./SourceHanSansCN-Heavy.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
